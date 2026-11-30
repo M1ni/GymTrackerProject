@@ -5,6 +5,7 @@ import { Exercise, COMMON_EXERCISES, kindOf, tidyName } from "./exercise.js";
 import { Workout, WorkoutSet } from "./workout.js";
 import { WorkoutHistory, bestOf, bestField } from "./history.js";
 import { TrainingPlan } from "./plans.js";
+import { SavedWorkout } from "./saved-workout.js";
 import { drawBarbell, platesText, MAX_WEIGHT } from "./plates.js";
 import { kg, dayDate, heaviest, volume, describeSets, groupByExercise, escapeHtml, setText, bestText, bestFigure, weekStart } from "./format.js";
 
@@ -40,11 +41,15 @@ const planNote = document.getElementById("plan-note");
 const planList = document.getElementById("plan-list");
 const planWeek = document.getElementById("plan-week");
 const sidePanels = document.getElementById("side-panels");
+const savedCard = document.getElementById("saved-today");
+const savedSelect = document.getElementById("saved-select");
+const savedItems = document.getElementById("saved-items");
 
 let uid = null;
 let exercises = []; // this user's exercises, A to Z
 let history = new WorkoutHistory([]);
 let plan = null; // the training plan the user chose, if any
+let savedWorkouts = []; // the workouts this user built and saved (workout builder)
 
 // Today's date as "YYYY-MM-DD", using the computer's own time zone
 function today() {
@@ -312,9 +317,47 @@ function updateSidePanels() {
     .join("");
 }
 
-// ---------- Your plan for the day ----------
+// ---------- Your plan for the day, and your saved workouts ----------
 
+// Fills a list with exercises to tap, e.g. [["Squat", "3 × 5"], ...], with a tick on
+// the ones already logged on that date. Tapping one fills in its sets.
+function fillPickList(list, exercisesToDo, date) {
+  const workout = history.onDate(date);
+  const isDone = (name) => Boolean(workout && workout.sets.some((s) => s.exerciseName.toLowerCase() === name.toLowerCase()));
+  list.innerHTML = exercisesToDo
+    .map(([name, target], i) => `<li class="${isDone(name) ? "done" : ""}">
+        <button type="button" class="text-button" data-pick="${i}">${escapeHtml(name)}</button>
+        <span>${escapeHtml(target)}${isDone(name) ? " · done ✓" : ""}</span>
+      </li>`)
+    .join("");
+  list.querySelectorAll("button[data-pick]").forEach((button) => {
+    const [name, target] = exercisesToDo[Number(button.dataset.pick)];
+    button.addEventListener("click", () => pickFromPlan(name, target));
+  });
+}
+
+// Updates both cards: the plan's day and the saved workout
 function updatePlanCard() {
+  showPlanDay();
+  updateSavedCard();
+}
+
+// My workouts: pick a saved workout, then tap its exercises like the plan's
+function updateSavedCard() {
+  savedCard.hidden = savedWorkouts.length === 0;
+  if (savedWorkouts.length === 0) {
+    return;
+  }
+  const chosen = savedSelect.value;
+  savedSelect.innerHTML = savedWorkouts.map((w) => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.name)}</option>`).join("");
+  if (savedWorkouts.some((w) => w.id === chosen)) savedSelect.value = chosen;
+  const workout = savedWorkouts.find((w) => w.id === savedSelect.value);
+  fillPickList(savedItems, workout.items.map((item) => [item.name, item.target]), dateInput.value || today());
+}
+
+savedSelect.addEventListener("change", updateSavedCard);
+
+function showPlanDay() {
   planCard.hidden = !plan;
   if (!plan) {
     return;
@@ -331,18 +374,7 @@ function updatePlanCard() {
   }
 
   // A tick on the exercises already logged that day
-  const workout = history.onDate(date);
-  const isDone = (name) => Boolean(workout && workout.sets.some((s) => s.exerciseName.toLowerCase() === name.toLowerCase()));
-  planList.innerHTML = day.exercises
-    .map(([name, target], i) => `<li class="${isDone(name) ? "done" : ""}">
-        <button type="button" class="text-button" data-pick="${i}">${escapeHtml(name)}</button>
-        <span>${escapeHtml(target)}${isDone(name) ? " · done ✓" : ""}</span>
-      </li>`)
-    .join("");
-  planList.querySelectorAll("button[data-pick]").forEach((button) => {
-    const [name, target] = day.exercises[Number(button.dataset.pick)];
-    button.addEventListener("click", () => pickFromPlan(name, target));
-  });
+  fillPickList(planList, day.exercises, date);
 
   // Workouts this week, out of the plan's days per week
   const monday = weekStart(date);
@@ -350,7 +382,7 @@ function updatePlanCard() {
   planWeek.textContent = `This week: ${count} of ${plan.daysPerWeek} workouts`;
 }
 
-// Picks an exercise from the plan and fills in its sets: "3 × 10" makes 3 rows of 10 reps,
+// Picks an exercise from the plan (or a saved workout) and fills in its sets: "3 × 10" makes 3 rows of 10 reps,
 // with the weight you lifted last time.
 async function pickFromPlan(name, target) {
   if (hasTypedSets() && !confirm(`Start ${name}? The sets you typed are not saved yet.`)) {
@@ -533,10 +565,11 @@ whenLoggedIn(async (user, again) => {
   uid = user.uid;
   if (!again) resetSets();
   try {
-    [exercises, history, plan] = await Promise.all([
+    [exercises, history, plan, savedWorkouts] = await Promise.all([
       Exercise.getAll(uid),
       WorkoutHistory.load(uid),
-      TrainingPlan.load(uid)
+      TrainingPlan.load(uid),
+      SavedWorkout.getAll(uid)
     ]);
     fillExerciseList(again ? exerciseSelect.value : undefined);
     exerciseChanged();
@@ -545,6 +578,7 @@ whenLoggedIn(async (user, again) => {
   } catch (error) {
     // Hide the sample data in the page, and say what happened
     planCard.hidden = true;
+    savedCard.hidden = true;
     todayCard.hidden = true;
     sidePanels.hidden = true;
     exerciseSelect.innerHTML = '<option value="">Could not load your exercises</option>';

@@ -19,6 +19,7 @@ A simple gym workout tracker website, built for the ITC 2205 team project at Der
 Also:
 
 - Getting started: a new account can add the common exercises in one click, and **+ New** adds an exercise without leaving the Log page
+- My workouts (the workout builder): on the Plan page, build your own workout (for example Push day) from your exercises with the sets and reps to aim for, or save a day of a ready-made plan in one click. On the Log page, pick it and tap an exercise to fill in its sets
 - Following a plan: **Use this plan** saves it, and the Log page then shows each day's exercises; tap one to fill in its sets with last time's weight
 - Bodyweight exercises (like pull-ups) and timed ones (like a plank, in seconds), with bests in reps or seconds
 - Renaming an exercise, which also renames it in your past workouts
@@ -40,6 +41,7 @@ Also:
 - `js/exercises-page.js`, `js/log.js`, `js/history-page.js`: code for the Exercises (F2), Log workout (F3) and History with search (F4, F5) pages
 - `js/bests-page.js`: the Personal bests page (F6)
 - `js/plans.js`, `js/plan-page.js`: the `TrainingPlan` class with the 8 ready-made plans (and saving the one you choose), and the Training plan page (F7)
+- `js/saved-workout.js`: the `SavedWorkout` class for the workout builder (My workouts)
 - `js/format.js`: turns saved data into text, such as "3 × 8 at 57.5 kg"
 - `js/plates.js`: draws a weight as the plates on a 20 kg bar
 - `firestore.rules`: the database rules, also pasted into the Firebase console

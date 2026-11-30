@@ -11,6 +11,7 @@ import { Workout, WorkoutSet, fromPlain } from "../js/workout.js";
 import { Exercise, kindOf, tidyName, COMMON_EXERCISES } from "../js/exercise.js";
 import { Database } from "../js/database.js";
 import { User, friendlyError } from "../js/user.js";
+import { SavedWorkout, targetText } from "../js/saved-workout.js";
 
 // A workout from a date and [name, reps, weight] lists
 let nextId = 1;
@@ -551,7 +552,8 @@ test("logging out deletes the copy", async () => {
 test("each page preloads exactly the scripts it uses (so they load all at once)", async () => {
   const { readFile } = await import("node:fs/promises");
   const { join, dirname, normalize } = await import("node:path");
-  const root = new URL("..", import.meta.url).pathname;
+  const { fileURLToPath } = await import("node:url");
+  const root = fileURLToPath(new URL("..", import.meta.url)); // works with spaces in the folder name too
   const scriptsOf = async (file, found = new Set()) => {
     if (found.has(file)) return found;
     found.add(file);
@@ -569,4 +571,42 @@ test("each page preloads exactly the scripts it uses (so they load all at once)"
     const preloaded = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((m) => m[1]).sort();
     assert.deepEqual(preloaded, used, `${page}: the modulepreload list is out of date`);
   }
+});
+
+// ---------- saved-workout.js (the workout builder) ----------
+
+test("a saved workout's target is written like the plans", () => {
+  assert.equal(targetText(3, 10, "weights"), "3 × 10");
+  assert.equal(targetText(4, 8, "bodyweight"), "4 × 8");
+  assert.equal(targetText(3, 45, "timed"), "3 × 45 seconds");
+});
+
+test("a saved workout needs a new name and at least one exercise", () => {
+  const have = [new SavedWorkout("s1", "Push day", [])];
+  const one = [{ name: "Squat", target: "3 × 5" }];
+  assert.equal(SavedWorkout.problem("   ", one, have), "Give your workout a name, for example Push day.");
+  assert.equal(SavedWorkout.problem(" push  DAY ", one, have), "You already have a workout called push DAY.");
+  assert.equal(SavedWorkout.problem("Leg day", [], have), "Add at least one exercise to your workout.");
+  assert.equal(SavedWorkout.problem("Leg day", one, have), "");
+});
+
+test("a day of a plan becomes a saved workout", () => {
+  const plan = TrainingPlan.findPlan("Get stronger", "Beginner", 3);
+  assert.deepEqual(SavedWorkout.fromPlanDay(plan.schedule[1], 2), {
+    name: "Day 2 · Full body B",
+    items: [{ name: "Squat", target: "3 × 5" }, { name: "Shoulder press", target: "3 × 5" }, { name: "Deadlift", target: "1 × 5" }]
+  });
+});
+
+test("saved workouts are saved, loaded A to Z and deleted", async () => {
+  await SavedWorkout.add("u1", "  Push   day ", [{ name: "Bench press", target: "3 × 10" }]);
+  const legs = await SavedWorkout.add("u1", "Leg day", [{ name: "Squat", target: "5 × 5" }]);
+  assert.equal(legs.name, "Leg day");
+  const all = await SavedWorkout.getAll("u1");
+  assert.deepEqual(all.map((w) => w.name), ["Leg day", "Push day"]);
+  assert.deepEqual(all[1].items, [{ name: "Bench press", target: "3 × 10" }]);
+  await legs.delete("u1");
+  await Database.reset();
+  localStorage.removeItem("gymtrack-copy:users/u1/savedWorkouts");
+  assert.deepEqual((await SavedWorkout.getAll("u1")).map((w) => w.name), ["Push day"]);
 });

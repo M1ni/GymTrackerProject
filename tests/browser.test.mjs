@@ -1050,6 +1050,85 @@ test("32. a new account adds the common exercises in one click", async () => {
   assert.match(clean(await exerciseRow(page, "Plank").innerText()), /^Plank Timed \(seconds\)/);
 });
 
+test("32b. My workouts: build one, save a plan day, use it on the Log page, delete it", async () => {
+  await open(page, "plan.html");
+  assert.match(await page.locator("#saved-list").innerText(), /No saved workouts yet/);
+  const save = '#builder-form button[type="submit"]';
+  const row = (n) => `#builder-rows tr:nth-child(${n})`;
+
+  // Mistakes are refused, and nothing is saved
+  assert.equal((await noticeAfter(page, () => page.click(save))).text, "Give your workout a name, for example Push day.");
+  await page.fill("#builder-name", "  Push   day ");
+  await page.selectOption(`${row(1)} .builder-exercise`, "Bench press");
+  await page.click("#builder-add");
+  await page.selectOption(`${row(2)} .builder-exercise`, "Plank");
+  assert.equal(await page.inputValue(`${row(2)} .builder-amount`), "30", "a timed exercise starts at 30 seconds");
+  assert.equal(await page.locator("#builder-amount-head").innerText(), "Reps or seconds");
+  await page.fill(`${row(1)} .builder-sets`, "11");
+  assert.equal((await noticeAfter(page, () => page.click(save))).text, "Exercise 1: sets must be a whole number from 1 to 10.");
+  await page.fill(`${row(1)} .builder-sets`, "4");
+  await page.click("#builder-add");
+  await page.selectOption(`${row(3)} .builder-exercise`, "Bench press");
+  assert.equal((await noticeAfter(page, () => page.click(save))).text, "Bench press is in this workout twice.");
+  await page.click(`${row(3)} .builder-remove`);
+  assert.equal(Object.keys((await fakeData(page)).docs).filter((path) => path.includes("/savedWorkouts/")).length, 0);
+
+  // Saving it
+  const saved = await noticeAfter(page, () => page.click(save));
+  assert.deepEqual(saved, { text: "Saved Push day. Pick it on the Log page when you train.", good: true });
+  assert.equal(clean(await page.locator("#saved-list li").first().innerText()), "Push day Bench press 4 × 10 · Plank 3 × 30 seconds Delete");
+  assert.equal(await page.inputValue("#builder-name"), "", "the builder starts again");
+  const doc = Object.entries((await fakeData(page)).docs).find(([path]) => path.includes("/savedWorkouts/"))[1];
+  assert.deepEqual(doc, { name: "Push day", items: [{ name: "Bench press", target: "4 × 10" }, { name: "Plank", target: "3 × 30 seconds" }] });
+
+  // The same name again is refused
+  await page.fill("#builder-name", "push day");
+  assert.equal((await noticeAfter(page, () => page.click(save))).text, "You already have a workout called push day.");
+  await page.fill("#builder-name", "");
+
+  // A day from a ready-made plan, in one click
+  await page.selectOption("#plan-goal", "Get stronger");
+  await page.selectOption("#plan-level", "Beginner");
+  await page.selectOption("#plan-days", "3");
+  await page.click("#plan-form button");
+  const day = await noticeAfter(page, () => page.getByRole("button", { name: "Save as my workout" }).first().click());
+  assert.equal(day.text, "Saved Day 1 · Full body A to My workouts. Pick it on the Log page when you train.");
+  assert.deepEqual(await page.locator("#saved-list strong").allInnerTexts(), ["Day 1 · Full body A", "Push day"]);
+  await page.screenshot({ path: join(SCREENSHOTS, "my-workouts.png"), fullPage: true });
+
+  // The Log page: pick the workout, tap an exercise, its sets are filled in
+  await open(page, "log.html");
+  assert.equal(await page.locator("#saved-today").isVisible(), true);
+  await page.selectOption("#saved-select", { label: "Push day" });
+  assert.deepEqual((await page.locator("#saved-items li").allInnerTexts()).map(clean), ["Bench press 4 × 10", "Plank 3 × 30 seconds"]);
+  await page.locator("#saved-items").getByRole("button", { name: "Bench press" }).click();
+  assert.equal(await page.inputValue("#workout-exercise"), "Bench press");
+  assert.deepEqual(await page.locator("#sets-body .reps").evaluateAll((boxes) => boxes.map((b) => b.value)), ["10", "10", "10", "10"]);
+  for (let i = 0; i < 4; i++) await fillSet(page, i, 50, null);
+  assert.equal((await noticeAfter(page, () => page.click(SAVE))).text, "Saved: 4 sets of Bench press. Pick another exercise to keep going.");
+  assert.equal(clean(await page.locator("#saved-items li").first().innerText()), "Bench press 4 × 10 · done ✓");
+  await page.locator("#saved-items").getByRole("button", { name: "Plank" }).click();
+  assert.equal(await page.inputValue("#workout-exercise"), "Plank");
+  assert.deepEqual(await page.locator("#sets-body .reps").evaluateAll((boxes) => boxes.map((b) => b.value)), ["30", "30", "30"]);
+  await page.screenshot({ path: join(SCREENSHOTS, "log-my-workout.png"), fullPage: true });
+
+  // Phone size: the builder fits
+  await page.setViewportSize({ width: 360, height: 780 });
+  await open(page, "plan.html");
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  assert.equal(wide, false, "nothing sticks out sideways");
+  await page.screenshot({ path: join(SCREENSHOTS, "my-workouts-phone.png"), fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  // Delete asks first
+  await open(page, "plan.html");
+  await cancelling(() => page.getByRole("button", { name: "Delete Push day" }).click());
+  assert.equal(await page.locator("#saved-list strong").count(), 2, "Cancel keeps it");
+  assert.equal((await noticeAfter(page, () => page.getByRole("button", { name: "Delete Push day" }).click())).text, "Deleted Push day.");
+  await open(page, "log.html");
+  assert.deepEqual(await page.locator("#saved-select option").allInnerTexts(), ["Day 1 · Full body A"]);
+});
+
 test("33. no JavaScript errors on any page", () => {
   assert.deepEqual(errors, []);
 });

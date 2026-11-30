@@ -19,6 +19,7 @@
   <link rel="modulepreload" href="js/plans.js">
   <link rel="modulepreload" href="js/format.js">
   <link rel="modulepreload" href="js/exercise.js">
+  <link rel="modulepreload" href="js/saved-workout.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore-lite.js">
@@ -98,6 +99,43 @@
               <ul class="mini-list"><li><span>Deadlift</span><span>3 × 8</span></li><li><span>Barbell row</span><span>3 × 10</span></li><li><span>Biceps curls</span><span>3 × 12</span></li></ul>
             </div>
           </div>
+        </section>
+
+        <!-- The workout builder. Sample data so the design can be seen in preview mode. -->
+        <section id="my-workouts" class="card" style="margin-top:12px">
+          <div class="card-head">
+            <h2>My workouts</h2>
+            <a href="log.html">Log one</a>
+          </div>
+          <p class="muted builder-intro">Build your own workout and save it. On the Log page, pick it and tap an exercise to fill in its sets.</p>
+          <ul id="saved-list" class="mini-list saved-list">
+            <li><div><strong>Push day</strong><span class="muted">Bench press 3 × 10 · Shoulder press 3 × 10 · Triceps dips 3 × 12</span></div><button type="button" class="text-button">Delete</button></li>
+          </ul>
+
+          <form id="builder-form" class="builder" novalidate>
+            <h3>Build a workout</h3>
+            <label>Workout name
+              <input id="builder-name" type="text" maxlength="40" placeholder="For example Push day" autocomplete="off">
+            </label>
+            <table class="builder-table">
+              <thead>
+                <tr><th>Exercise</th><th>Sets</th><th id="builder-amount-head">Reps</th><th><span class="visually-hidden">Remove</span></th></tr>
+              </thead>
+              <tbody id="builder-rows">
+                <tr>
+                  <td><select class="builder-exercise" aria-label="Exercise 1"><option>Bench press</option></select></td>
+                  <td><input type="number" class="builder-sets" min="1" max="10" value="3" aria-label="Sets for exercise 1"></td>
+                  <td><input type="number" class="builder-amount" min="1" max="100" value="10" aria-label="Reps for exercise 1"></td>
+                  <td><button type="button" class="text-button builder-remove">Remove</button></td>
+                </tr>
+              </tbody>
+            </table>
+            <p id="builder-empty" class="muted" hidden>Add some exercises on the <a href="exercises.html">Exercises</a> page first.</p>
+            <div class="form-foot">
+              <button type="button" id="builder-add" class="secondary">+ Add exercise</button>
+              <button type="submit">Save workout</button>
+            </div>
+          </form>
         </section>
 
       </main>

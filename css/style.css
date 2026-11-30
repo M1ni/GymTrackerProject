@@ -986,6 +986,70 @@ tbody tr {
   border-color: #e6e5e2;
 }
 
+.plan-day .save-day {
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+/* My workouts (the workout builder) on the Training plan page */
+.builder-intro {
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.saved-list li {
+  align-items: baseline;
+}
+
+.saved-list li > div {
+  min-width: 0;
+}
+
+.saved-list strong {
+  display: block;
+  font-weight: 500;
+}
+
+.saved-list span {
+  font-size: 13px;
+}
+
+.builder {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+
+.builder h3 {
+  margin-bottom: 12px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.builder > label {
+  max-width: 360px;
+  margin-bottom: 16px;
+}
+
+.builder-table select {
+  margin-top: 0;
+  min-width: 0;
+}
+
+.builder-table input {
+  width: 80px;
+  margin-top: 0;
+}
+
+.builder-table td:first-child {
+  width: 50%;
+}
+
+/* My workouts on the Log page */
+.saved-pick {
+  margin: 0 0 12px;
+}
+
 /* ============================================================
    Messages
    ============================================================ */
@@ -1409,4 +1473,65 @@ tbody tr {
 /* Make sure hidden things stay hidden, even ones with display set above */
 [hidden] {
   display: none !important;
+}
+
+/* The workout builder on phones: smaller number boxes so the row fits */
+@media (max-width: 760px) {
+  .builder-table th,
+  .builder-table td {
+    padding-right: 6px;
+  }
+
+  /* Each exercise takes two lines: the exercise, then sets, reps and Remove */
+  .builder-table thead {
+    display: none;
+  }
+
+  .builder-table tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 8px;
+    padding: 12px 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .builder-table td {
+    height: auto;
+    padding: 0;
+    border-top: none;
+  }
+
+  .builder-table td:first-child {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+
+  .builder-table input {
+    width: 100%;
+  }
+
+  .builder-table td:nth-child(2)::before,
+  .builder-table td:nth-child(3)::before {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .builder-table td:nth-child(2)::before {
+    content: "Sets";
+  }
+
+  .builder-table td:nth-child(3)::before {
+    content: "Reps or seconds";
+  }
+
+  .builder-table td:last-child {
+    align-self: end;
+    padding-bottom: 10px;
+  }
+
+  .builder-table .builder-remove {
+    font-size: 13px;
+  }
 }

@@ -21,6 +21,7 @@
   <link rel="modulepreload" href="js/history.js">
   <link rel="modulepreload" href="js/format.js">
   <link rel="modulepreload" href="js/plans.js">
+  <link rel="modulepreload" href="js/saved-workout.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore-lite.js">
@@ -73,6 +74,18 @@
                 <li><button type="button" class="text-button">Triceps dips</button><span>3 × 12</span></li>
               </ul>
               <p id="plan-week" class="muted plan-week">This week: 1 of 3 workouts</p>
+            </section>
+
+            <section class="card" id="saved-today" hidden>
+              <div class="card-head">
+                <h2>My workouts</h2>
+                <a href="plan.html#my-workouts">Edit</a>
+              </div>
+              <label class="saved-pick">Workout
+                <select id="saved-select"></select>
+              </label>
+              <p class="muted plan-note">Tap an exercise to fill in its sets.</p>
+              <ul id="saved-items" class="mini-list plan-list"></ul>
             </section>
 
             <form id="workout-form" class="card">

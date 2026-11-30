@@ -1,9 +1,11 @@
 // Code for the Training plan page (F7: personalised training plan).
 // Showing a plan needs no database, so that also works in preview mode.
 // "Use this plan" saves your choice, and the Log page then shows each day's exercises.
+// "My workouts" is the workout builder: make your own workout and save it (see saved-workout.js).
 import { whenLoggedIn, showNotice } from "./page.js";
 import { TrainingPlan } from "./plans.js";
 import { Exercise } from "./exercise.js";
+import { SavedWorkout, targetText, MAX_SETS, MAX_ITEMS } from "./saved-workout.js";
 import { escapeHtml } from "./format.js";
 
 const form = document.getElementById("plan-form");
@@ -16,6 +18,8 @@ const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 let uid = null;
 let savedPlan = null; // the plan this user chose, if any
+let exercises = []; // this user's exercises, A to Z
+let saved = []; // this user's saved workouts, A to Z
 
 function showPlan() {
   const plan = TrainingPlan.findPlan(goal.value, level.value, days.value);
@@ -38,7 +42,8 @@ function showPlan() {
     const items = d.exercises
       .map(([name, sets]) => `<li><span>${escapeHtml(name)}</span><span>${sets}</span></li>`)
       .join("");
-    return `<div class="plan-day"><h3>Day ${i + 1} · ${d.title}</h3><ul class="mini-list">${items}</ul></div>`;
+    const saveDay = uid ? `<button type="button" class="text-button save-day" data-day="${i}">Save as my workout</button>` : "";
+    return `<div class="plan-day"><h3>Day ${i + 1} · ${d.title}</h3><ul class="mini-list">${items}</ul>${saveDay}</div>`;
   }).join("");
 
   // Use this plan, or (if it is already yours) stop using it
@@ -60,6 +65,10 @@ function showPlan() {
   if (useButton) useButton.addEventListener("click", () => usePlan(plan, useButton));
   const stopButton = document.getElementById("stop-plan");
   if (stopButton) stopButton.addEventListener("click", stopPlan);
+  result.querySelectorAll("button.save-day").forEach((button) => {
+    const number = Number(button.dataset.day) + 1;
+    button.addEventListener("click", () => saveDay(plan.schedule[number - 1], number, button));
+  });
 }
 
 async function usePlan(plan, button) {
@@ -101,6 +110,178 @@ form.addEventListener("submit", (event) => {
   showPlan();
 });
 
+// ---------- My workouts (the workout builder) ----------
+
+const savedList = document.getElementById("saved-list");
+const builderForm = document.getElementById("builder-form");
+const builderName = document.getElementById("builder-name");
+const builderRows = document.getElementById("builder-rows");
+const builderAdd = document.getElementById("builder-add");
+const builderEmpty = document.getElementById("builder-empty");
+const amountHead = document.getElementById("builder-amount-head");
+
+// The saved workouts, each with its exercises and a Delete button
+function showSaved() {
+  if (saved.length === 0) {
+    savedList.innerHTML = '<li class="muted">No saved workouts yet. Build one below, or save a day from the plan above.</li>';
+    return;
+  }
+  savedList.innerHTML = saved
+    .map((w, i) => `<li>
+        <div><strong>${escapeHtml(w.name)}</strong>
+          <span class="muted">${w.items.map((item) => `${escapeHtml(item.name)} ${escapeHtml(item.target)}`).join(" · ")}</span></div>
+        <button type="button" class="text-button" data-delete="${i}" aria-label="Delete ${escapeHtml(w.name)}">Delete</button>
+      </li>`)
+    .join("");
+  savedList.querySelectorAll("button[data-delete]").forEach((button) => {
+    button.addEventListener("click", () => deleteSaved(saved[Number(button.dataset.delete)]));
+  });
+}
+
+function kindOfChoice(select) {
+  const exercise = exercises.find((e) => e.name === select.value);
+  return exercise ? exercise.kind : "weights";
+}
+
+// Numbers the rows again and sets the labels (a timed exercise counts seconds, not reps)
+function updateBuilder() {
+  const rows = [...builderRows.querySelectorAll("tr")];
+  let anyTimed = false;
+  rows.forEach((row, i) => {
+    const timed = kindOfChoice(row.querySelector(".builder-exercise")) === "timed";
+    anyTimed = anyTimed || timed;
+    row.querySelector(".builder-exercise").setAttribute("aria-label", `Exercise ${i + 1}`);
+    row.querySelector(".builder-sets").setAttribute("aria-label", `Sets for exercise ${i + 1}`);
+    const amount = row.querySelector(".builder-amount");
+    amount.setAttribute("aria-label", `${timed ? "Seconds" : "Reps"} for exercise ${i + 1}`);
+    amount.max = timed ? 3600 : 100;
+  });
+  amountHead.textContent = anyTimed ? "Reps or seconds" : "Reps";
+  builderAdd.disabled = rows.length >= MAX_ITEMS || exercises.length === 0;
+}
+
+// Adds one exercise row. It starts on the first exercise not in the workout yet.
+function addBuilderRow() {
+  const used = [...builderRows.querySelectorAll(".builder-exercise")].map((s) => s.value);
+  const first = exercises.find((e) => !used.includes(e.name)) || exercises[0];
+  const row = document.createElement("tr");
+  row.innerHTML = `
+    <td><select class="builder-exercise">${exercises
+      .map((e) => `<option${e === first ? " selected" : ""}>${escapeHtml(e.name)}</option>`).join("")}</select></td>
+    <td><input type="number" class="builder-sets" min="1" max="${MAX_SETS}" value="3"></td>
+    <td><input type="number" class="builder-amount" min="1" max="100" value="${first && first.kind === "timed" ? 30 : 10}"></td>
+    <td><button type="button" class="text-button builder-remove">Remove</button></td>`;
+  row.querySelector(".builder-exercise").addEventListener("change", (event) => {
+    const amount = row.querySelector(".builder-amount");
+    amount.value = kindOfChoice(event.target) === "timed" ? 30 : 10;
+    updateBuilder();
+  });
+  row.querySelector(".builder-remove").addEventListener("click", () => {
+    row.remove();
+    updateBuilder();
+  });
+  builderRows.appendChild(row);
+  updateBuilder();
+  return row;
+}
+
+function resetBuilder() {
+  builderName.value = "";
+  builderRows.innerHTML = "";
+  builderEmpty.hidden = exercises.length > 0;
+  builderForm.querySelector("table").hidden = exercises.length === 0;
+  if (exercises.length > 0) addBuilderRow();
+  updateBuilder();
+}
+
+// The exercises in the builder, or a message if a number is wrong
+function builderItems() {
+  const items = [];
+  for (const [i, row] of [...builderRows.querySelectorAll("tr")].entries()) {
+    const name = row.querySelector(".builder-exercise").value;
+    const kind = kindOfChoice(row.querySelector(".builder-exercise"));
+    const sets = Number(row.querySelector(".builder-sets").value);
+    const amount = Number(row.querySelector(".builder-amount").value);
+    const most = kind === "timed" ? 3600 : 100;
+    if (!Number.isInteger(sets) || sets < 1 || sets > MAX_SETS) {
+      return { error: `Exercise ${i + 1}: sets must be a whole number from 1 to ${MAX_SETS}.` };
+    }
+    if (!Number.isInteger(amount) || amount < 1 || amount > most) {
+      return { error: `Exercise ${i + 1}: ${kind === "timed" ? "seconds" : "reps"} must be a whole number from 1 to ${most}.` };
+    }
+    if (items.some((item) => item.name === name)) {
+      return { error: `${name} is in this workout twice.` };
+    }
+    items.push({ name, target: targetText(sets, amount, kind) });
+  }
+  return { items };
+}
+
+builderAdd.addEventListener("click", () => addBuilderRow().querySelector(".builder-exercise").focus());
+
+builderForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!uid) {
+    showNotice("Preview mode: Firebase is not set up yet, so nothing is saved.");
+    return;
+  }
+  const { items, error } = builderItems();
+  const problem = error || SavedWorkout.problem(builderName.value, items, saved);
+  if (problem) {
+    showNotice(problem);
+    return;
+  }
+  const button = builderForm.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    const workout = await SavedWorkout.add(uid, builderName.value, items);
+    saved = [...saved, workout].sort((a, b) => a.name.localeCompare(b.name));
+    showSaved();
+    resetBuilder();
+    showNotice(`Saved ${workout.name}. Pick it on the Log page when you train.`, "good");
+  } catch (err) {
+    showNotice("Could not save your workout. Check your internet connection and try again.");
+  }
+  button.disabled = false;
+});
+
+// Saves one day of a ready-made plan as a workout, and adds its exercises to the user's list
+async function saveDay(day, number, button) {
+  const { name, items } = SavedWorkout.fromPlanDay(day, number);
+  const problem = SavedWorkout.problem(name, items, saved);
+  if (problem) {
+    showNotice(problem);
+    return;
+  }
+  button.disabled = true;
+  try {
+    const added = await Exercise.addMissing(uid, items.map((i) => i.name), exercises);
+    exercises = [...exercises, ...added].sort((a, b) => a.name.localeCompare(b.name));
+    const workout = await SavedWorkout.add(uid, name, items);
+    saved = [...saved, workout].sort((a, b) => a.name.localeCompare(b.name));
+    showSaved();
+    if (added.length) resetBuilder();
+    showNotice(`Saved ${workout.name} to My workouts. Pick it on the Log page when you train.`, "good");
+  } catch (err) {
+    showNotice("Could not save your workout. Check your internet connection and try again.");
+  }
+  button.disabled = false;
+}
+
+async function deleteSaved(workout) {
+  if (!confirm(`Delete ${workout.name}? The workouts you logged with it stay in your history.`)) {
+    return;
+  }
+  try {
+    await workout.delete(uid);
+    saved = saved.filter((w) => w !== workout);
+    showSaved();
+    showNotice(`Deleted ${workout.name}.`);
+  } catch (err) {
+    showNotice("Could not delete your workout. Check your internet connection and try again.");
+  }
+}
+
 showPlan();
 
 // Once we know who is logged in, show their plan if they chose one
@@ -108,13 +289,20 @@ showPlan();
 whenLoggedIn(async (user, again) => {
   uid = user.uid;
   try {
-    savedPlan = await TrainingPlan.load(uid);
+    [savedPlan, exercises, saved] = await Promise.all([
+      TrainingPlan.load(uid),
+      Exercise.getAll(uid),
+      SavedWorkout.getAll(uid)
+    ]);
+    showSaved();
+    if (!again || builderRows.querySelectorAll("tr").length === 0) resetBuilder();
     if (savedPlan && !again) {
       goal.value = savedPlan.goal;
       level.value = savedPlan.level;
       days.value = String(savedPlan.daysPerWeek);
     }
   } catch (error) {
+    document.getElementById("my-workouts").hidden = true; // do not show the sample workout
     showNotice("Could not load your plan. Refresh the page to try again.");
   }
   showPlan();
