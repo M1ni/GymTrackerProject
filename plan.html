@@ -20,6 +20,8 @@
   <link rel="modulepreload" href="js/format.js">
   <link rel="modulepreload" href="js/exercise.js">
   <link rel="modulepreload" href="js/saved-workout.js">
+  <link rel="modulepreload" href="js/library.js">
+  <link rel="modulepreload" href="js/howto.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore-lite.js">
@@ -72,6 +74,14 @@
             <button type="submit">Show my plan</button>
           </div>
         </form>
+
+        <section id="programmes" class="card" style="margin-top:12px">
+          <div class="card-head">
+            <h2>Popular programmes</h2>
+          </div>
+          <p class="muted programmes-intro">Well-known ways to train, written out day by day. Tap one to see it.</p>
+          <ul id="programme-list" class="programme-list"></ul>
+        </section>
 
         <section id="plan-result" class="card" style="margin-top:12px">
           <h2>Build muscle, beginner, 3 days a week</h2>

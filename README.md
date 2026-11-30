@@ -19,6 +19,8 @@ A simple gym workout tracker website, built for the ITC 2205 team project at Der
 Also:
 
 - Getting started: a new account can add the common exercises in one click, and **+ New** adds an exercise without leaving the Log page
+- Exercise library: 736 exercises you can search by name or muscle group and add to your list, each with a **How to** window that plays a short animation (start and end photos) and gives the steps. How to is also on the Log page and on every exercise in a plan
+- Popular programmes: push, pull, legs (6 days), power and size upper and lower (PHUL, 4 days), one muscle group a day (5 days) and bodyweight at home (3 days), next to our 8 plans. A new account is asked to pick a plan first
 - My workouts (the workout builder): on the Plan page, build your own workout (for example Push day) from your exercises with the sets and reps to aim for, or save a day of a ready-made plan in one click. On the Log page, pick it and tap an exercise to fill in its sets
 - Following a plan: **Use this plan** saves it, and the Log page then shows each day's exercises; tap one to fill in its sets with last time's weight
 - Bodyweight exercises (like pull-ups) and timed ones (like a plank, in seconds), with bests in reps or seconds
@@ -41,6 +43,8 @@ Also:
 - `js/exercises-page.js`, `js/log.js`, `js/history-page.js`: code for the Exercises (F2), Log workout (F3) and History with search (F4, F5) pages
 - `js/bests-page.js`: the Personal bests page (F6)
 - `js/plans.js`, `js/plan-page.js`: the `TrainingPlan` class with the 8 ready-made plans (and saving the one you choose), and the Training plan page (F7)
+- `js/library.js`, `js/howto.js`: the exercise library and the How to window
+- `data/exercises.json`: the exercise library, made from free-exercise-db by `data/make-exercises.py`
 - `js/saved-workout.js`: the `SavedWorkout` class for the workout builder (My workouts)
 - `js/format.js`: turns saved data into text, such as "3 × 8 at 57.5 kg"
 - `js/plates.js`: draws a weight as the plates on a 20 kg bar
@@ -69,3 +73,7 @@ npm test
 - `rules.test.mjs`: checks `firestore.rules` in the Firebase emulator, so you can only see and change your own data.
 
 You can also run one set at a time: `npm run test:unit`, `npm run test:browser` or `npm run test:rules`.
+
+## Credits
+
+- Exercise library (names, muscles, steps and photos): [free-exercise-db](https://github.com/yuhonas/free-exercise-db), public domain (Unlicense). The photos are loaded from its GitHub.

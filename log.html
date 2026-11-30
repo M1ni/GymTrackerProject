@@ -22,6 +22,8 @@
   <link rel="modulepreload" href="js/format.js">
   <link rel="modulepreload" href="js/plans.js">
   <link rel="modulepreload" href="js/saved-workout.js">
+  <link rel="modulepreload" href="js/library.js">
+  <link rel="modulepreload" href="js/howto.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore-lite.js">
@@ -101,7 +103,10 @@
                 <div class="field">
                   <div class="field-head">
                     <label for="workout-exercise">Exercise</label>
-                    <button type="button" id="new-exercise-button" class="text-button">+ New</button>
+                    <span class="field-actions">
+                      <button type="button" id="howto-button" class="text-button">How to</button>
+                      <button type="button" id="new-exercise-button" class="text-button">+ New</button>
+                    </span>
                   </div>
                   <select id="workout-exercise">
                     <option>Bench press</option>

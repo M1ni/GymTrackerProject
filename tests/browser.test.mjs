@@ -61,6 +61,10 @@ async function newWindow(options = {}) {
     const file = route.request().url().split("/").pop();
     await route.fulfill({ path: join(FAKE, file), contentType: "text/javascript", headers: { "Access-Control-Allow-Origin": "*" } });
   });
+  // The exercise library's photos (on free-exercise-db's GitHub): use one of our own images instead
+  await context.route(/^https:\/\/raw\.githubusercontent\.com\//, (route) =>
+    route.fulfill({ path: join(ROOT, "images", "login.jpg"), contentType: "image/jpeg", headers: { "Access-Control-Allow-Origin": "*" } })
+  );
   await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
     route.fulfill({ body: "", contentType: "text/css", headers: { "Access-Control-Allow-Origin": "*" } })
   );
@@ -276,9 +280,17 @@ test("3. register a new account", async () => {
   assert.equal(await page.$eval("#login-form", (form) => form.checkValidity()), false, "a 3-letter password is refused");
   await page.fill("#password", "secret123");
   await page.click("#submit-button");
-  await arriveAt(page, "log.html");
+
+  // A new account is asked to pick a plan first, and can skip it
+  await arriveAt(page, "plan.html");
   await waitForReady(page);
   assert.equal(await page.locator("#user-email").innerText(), "andrew@example.com");
+  assert.equal(await page.locator("h1").innerText(), "Welcome to GymTrack");
+  assert.equal(await page.locator("#programme-list li").count(), 4, "the popular programmes");
+  await page.screenshot({ path: join(SCREENSHOTS, "welcome-plan.png"), fullPage: true });
+  await page.click("#skip-plan");
+  await arriveAt(page, "log.html");
+  await waitForReady(page);
 
   // Already logged in: the log in page goes straight to Log workout
   await page.goto(base + "index.html");
@@ -762,7 +774,7 @@ test("24. a second user sees none of the first user's data, and names are never 
 
   await page.fill("#email", "bogdan@example.com");
   await page.click("#submit-button");
-  await arriveAt(page, "log.html");
+  await arriveAt(page, "plan.html");
   await open(page, "history.html");
   assert.equal(await page.locator("#subtitle").innerText(), "0 workouts");
 
@@ -1025,8 +1037,8 @@ test("32. a new account adds the common exercises in one click", async () => {
   await page.fill("#email", "chris@example.com");
   await page.fill("#password", "secret123");
   await page.click("#submit-button");
-  await arriveAt(page, "log.html");
-  await waitForReady(page);
+  await arriveAt(page, "plan.html");
+  await open(page, "log.html");
 
   const added = await noticeAfter(page, () => page.getByRole("button", { name: "Add the common exercises" }).click());
   assert.equal(added.text, "Added 10 common exercises. Pick one and log your first set.");
@@ -1042,7 +1054,7 @@ test("32. a new account adds the common exercises in one click", async () => {
   await page.fill("#email", "dana@example.com");
   await page.fill("#password", "secret123");
   await page.click("#submit-button");
-  await arriveAt(page, "log.html");
+  await arriveAt(page, "plan.html");
   await open(page, "exercises.html");
   await page.getByRole("button", { name: "add the 10 common ones" }).click();
   await page.locator("#exercise-list tr").nth(9).waitFor();
@@ -1127,6 +1139,93 @@ test("32b. My workouts: build one, save a plan day, use it on the Log page, dele
   assert.equal((await noticeAfter(page, () => page.getByRole("button", { name: "Delete Push day" }).click())).text, "Deleted Push day.");
   await open(page, "log.html");
   assert.deepEqual(await page.locator("#saved-select option").allInnerTexts(), ["Day 1 · Full body A"]);
+});
+
+test("32c. the exercise library, How to, and popular programmes", async () => {
+  // Exercises page: the library
+  await open(page, "exercises.html");
+  await page.locator("#library-list li img").first().waitFor();
+  assert.match(await page.locator("#library-count").innerText(), /^\d{3} exercises$/);
+  assert.equal(await page.locator("#library-list li").count(), 20, "20 at a time");
+  await page.click("#library-more");
+  assert.equal(await page.locator("#library-list li").count(), 40);
+  await page.selectOption("#library-group", "Chest");
+  assert.match(await page.locator("#library-list li").first().innerText(), /Chest ·/);
+  await page.selectOption("#library-group", "");
+  await page.fill("#library-search", "zercher");
+  assert.equal(await page.locator("#library-list li").count(), 1);
+  const added = await noticeAfter(page, () => page.getByRole("button", { name: "Add Zercher Squats" }).click());
+  assert.deepEqual(added, { text: "Added Zercher Squats to your exercises.", good: true });
+  assert.match(await page.locator("#library-list li").first().innerText(), /In your list ✓/);
+  assert.equal(await exerciseRow(page, "Zercher Squats").count(), 1);
+  const saved = Object.values((await fakeData(page)).docs).find((d) => d.name === "Zercher Squats");
+  assert.deepEqual(saved, { name: "Zercher Squats", kind: "weights", libraryId: "Zercher_Squats" });
+  await page.fill("#library-search", "no such exercise at all");
+  assert.match(await page.locator("#library-list").innerText(), /No exercises match/);
+
+  // How to, from my own list: the animation (two photos) and the steps
+  await exerciseRow(page, "Squat").getByRole("button", { name: "How to do Squat" }).click();
+  await page.locator("#howto .howto-steps li").first().waitFor();
+  assert.equal(await page.locator("#howto-title").innerText(), "How to: Squat");
+  assert.match(await page.locator("#howto-body").innerText(), /Barbell Squat/);
+  assert.deepEqual(await page.locator("#howto .howto-animation img").evaluateAll((imgs) => imgs.map((i) => i.src.split("/exercises/")[1])),
+    ["Barbell_Squat/0.jpg", "Barbell_Squat/1.jpg"]);
+  assert.equal(await page.locator("#howto .howto-animation img.second").evaluate((img) => getComputedStyle(img).animationName), "howto-move");
+  await page.screenshot({ path: join(SCREENSHOTS, "howto.png") });
+  await page.click("#howto-close");
+  assert.equal(await page.locator("#howto").isVisible(), false);
+
+  // An exercise of your own has no How to
+  await page.fill("#exercise-name", "Sled push");
+  await page.click("#exercise-form button");
+  await exerciseRow(page, "Sled push").waitFor();
+  assert.equal(await exerciseRow(page, "Sled push").getByRole("button", { name: /How to/ }).count(), 0);
+  await page.screenshot({ path: join(SCREENSHOTS, "library.png"), fullPage: true });
+
+  // Log page: How to for the chosen exercise
+  await open(page, "log.html");
+  await page.selectOption("#workout-exercise", "Zercher Squats");
+  assert.equal(await page.locator("#howto-button").isVisible(), true);
+  await page.click("#howto-button");
+  await page.locator("#howto .howto-steps li").first().waitFor();
+  assert.equal(await page.locator("#howto-title").innerText(), "How to: Zercher Squats");
+  await page.keyboard.press("Escape");
+  await page.selectOption("#workout-exercise", "Sled push");
+  assert.equal(await page.locator("#howto-button").isVisible(), false);
+
+  // Plan page: popular programmes
+  await open(page, "plan.html");
+  assert.equal(await page.locator("#programme-list li").count(), 4);
+  await page.getByRole("button", { name: /Push, pull, legs, twice a week/ }).click();
+  assert.equal(await page.locator("#plan-result h2").innerText(), "Push, pull, legs, twice a week");
+  assert.equal(await page.locator("#plan-result .plan-day").count(), 6);
+  assert.equal(await page.locator("#plan-result .day.train").count(), 6, "Monday to Saturday");
+  await page.getByRole("button", { name: "How to do Face pulls" }).click();
+  await page.locator("#howto .howto-steps li").first().waitFor();
+  assert.match(await page.locator("#howto-body").innerText(), /Face Pull/);
+  await page.click("#howto-close");
+  const used = await noticeAfter(page, () => page.getByRole("button", { name: "Use this plan" }).click());
+  assert.match(used.text, /^This is now your plan\. \d+ of its exercises were added to your list\./);
+  const settings = Object.entries((await fakeData(page)).docs).find(([path]) => path.endsWith("/settings/plan"))[1];
+  assert.deepEqual(settings, { id: "push-pull-legs" });
+  await page.screenshot({ path: join(SCREENSHOTS, "programme.png"), fullPage: true });
+
+  // Next time the page opens on the programme, and the Log page follows it
+  await page.reload();
+  await waitForReady(page);
+  assert.equal(await page.locator("#plan-result h2").innerText(), "Push, pull, legs, twice a week");
+  assert.match(await page.locator("#programme-list li").first().innerText(), /✓ Your plan/);
+  await open(page, "log.html");
+  assert.equal(await page.locator("#plan-title").innerText(), "Today: Day 5 · Pull");
+
+  // Phone size: the library and programmes fit
+  await page.setViewportSize({ width: 360, height: 780 });
+  for (const file of ["exercises.html", "plan.html"]) {
+    await open(page, file);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false, `${file} sticks out sideways`);
+  }
+  await page.screenshot({ path: join(SCREENSHOTS, "programmes-phone.png"), fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 900 });
 });
 
 test("33. no JavaScript errors on any page", () => {

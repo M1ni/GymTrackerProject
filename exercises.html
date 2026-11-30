@@ -19,6 +19,8 @@
   <link rel="modulepreload" href="js/exercise.js">
   <link rel="modulepreload" href="js/history.js">
   <link rel="modulepreload" href="js/format.js">
+  <link rel="modulepreload" href="js/library.js">
+  <link rel="modulepreload" href="js/howto.js">
   <link rel="modulepreload" href="js/workout.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js">
@@ -110,6 +112,29 @@
                 </tr>
             </tbody>
           </table>
+        </section>
+
+        <!-- The exercise library. It needs no Firebase, so it also works in preview mode. -->
+        <section class="card" id="library" style="margin-top:12px">
+          <div class="card-head">
+            <h2>Exercise library</h2>
+            <span id="library-count" class="muted"></span>
+          </div>
+          <p class="muted library-intro">Find an exercise by name or muscle, see how to do it, and add it to your list.</p>
+          <div class="library-filters">
+            <input type="search" id="library-search" placeholder="Search, for example curl" aria-label="Search the exercise library" autocomplete="off">
+            <select id="library-group" aria-label="Muscle group">
+              <option value="">All muscles</option>
+              <option>Chest</option><option>Back</option><option>Shoulders</option><option>Arms</option><option>Legs</option><option>Core</option>
+            </select>
+          </div>
+          <ul id="library-list" class="library-list" aria-live="polite">
+            <li class="muted">Loading the exercise library…</li>
+          </ul>
+          <div class="library-foot">
+            <button type="button" id="library-more" class="secondary" hidden>Show more</button>
+            <p id="library-credit" class="muted library-credit"></p>
+          </div>
         </section>
 
       </main>

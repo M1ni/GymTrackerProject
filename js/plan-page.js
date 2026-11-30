@@ -3,10 +3,12 @@
 // "Use this plan" saves your choice, and the Log page then shows each day's exercises.
 // "My workouts" is the workout builder: make your own workout and save it (see saved-workout.js).
 import { whenLoggedIn, showNotice } from "./page.js";
-import { TrainingPlan } from "./plans.js";
+import { TrainingPlan, PROGRAMMES } from "./plans.js";
 import { Exercise } from "./exercise.js";
 import { SavedWorkout, targetText, MAX_SETS, MAX_ITEMS } from "./saved-workout.js";
 import { escapeHtml } from "./format.js";
+import { hasHowTo } from "./library.js";
+import { openHowTo } from "./howto.js";
 
 const form = document.getElementById("plan-form");
 const goal = document.getElementById("plan-goal");
@@ -18,11 +20,34 @@ const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 let uid = null;
 let savedPlan = null; // the plan this user chose, if any
+let shownPlan = null; // the plan on the page now (from the form, or a popular programme)
+const welcome = new URLSearchParams(window.location.search).has("welcome"); // a new account
 let exercises = []; // this user's exercises, A to Z
 let saved = []; // this user's saved workouts, A to Z
 
-function showPlan() {
-  const plan = TrainingPlan.findPlan(goal.value, level.value, days.value);
+// The popular programmes, as buttons
+function showProgrammes() {
+  const list = document.getElementById("programme-list");
+  list.innerHTML = PROGRAMMES.map((p, i) => `<li>
+      <button type="button" class="programme${p === shownPlan ? " chosen" : ""}" data-programme="${i}" aria-pressed="${p === shownPlan}">
+        <strong>${escapeHtml(p.name)}</strong>
+        <span>${p.daysPerWeek} days a week · ${escapeHtml(p.level)} · ${escapeHtml(p.goal)}</span>
+        ${p === savedPlan ? '<span class="plan-saved">✓ Your plan</span>' : ""}
+      </button>
+    </li>`).join("");
+  list.querySelectorAll("button[data-programme]").forEach((button) => {
+    button.addEventListener("click", () => {
+      showPlan(PROGRAMMES[Number(button.dataset.programme)]);
+      result.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+}
+
+// Shows a plan: the one chosen in the form, unless a programme is given
+function showPlan(chosen) {
+  const plan = chosen || TrainingPlan.findPlan(goal.value, level.value, days.value);
+  shownPlan = plan;
+  showProgrammes();
   if (!plan) {
     result.innerHTML = '<p class="muted">No plan matches these choices.</p>';
     return;
@@ -40,7 +65,9 @@ function showPlan() {
   // One box per training day with its exercises
   const dayBoxes = plan.schedule.map((d, i) => {
     const items = d.exercises
-      .map(([name, sets]) => `<li><span>${escapeHtml(name)}</span><span>${sets}</span></li>`)
+      .map(([name, sets]) => `<li>${hasHowTo(name)
+        ? `<button type="button" class="text-button plan-howto" data-howto="${escapeHtml(name)}" aria-label="How to do ${escapeHtml(name)}">${escapeHtml(name)}</button>`
+        : `<span>${escapeHtml(name)}</span>`}<span>${sets}</span></li>`)
       .join("");
     const saveDay = uid ? `<button type="button" class="text-button save-day" data-day="${i}">Save as my workout</button>` : "";
     return `<div class="plan-day"><h3>Day ${i + 1} · ${d.title}</h3><ul class="mini-list">${items}</ul>${saveDay}</div>`;
@@ -53,9 +80,15 @@ function showPlan() {
     : `<div class="plan-use"><button type="button" id="use-plan">Use this plan</button>
         <p class="muted">Adds its exercises to your list, and the Log page shows each day's exercises.</p></div>`;
 
+  const heading = plan.id
+    ? `${escapeHtml(plan.name)}`
+    : `${plan.goal}, ${plan.level.toLowerCase()}, ${plan.daysPerWeek} days a week`;
+  const about = plan.id
+    ? `${plan.daysPerWeek} days a week · ${plan.level} · ${plan.goal}. ${plan.tip}`
+    : `${plan.name}. ${plan.tip}`;
   result.innerHTML = `
-    <h2>${plan.goal}, ${plan.level.toLowerCase()}, ${plan.daysPerWeek} days a week</h2>
-    <p class="muted" style="margin-top:4px">${plan.name}. ${plan.tip}</p>
+    <h2>${heading}</h2>
+    <p class="muted" style="margin-top:4px">${escapeHtml(about)} Tap an exercise to see how to do it.</p>
     <div class="week-strip">${strip}</div>
     <div class="plan-days">${dayBoxes}</div>
     ${useBox}
@@ -63,6 +96,9 @@ function showPlan() {
 
   const useButton = document.getElementById("use-plan");
   if (useButton) useButton.addEventListener("click", () => usePlan(plan, useButton));
+  result.querySelectorAll("button[data-howto]").forEach((button) => {
+    button.addEventListener("click", () => openHowTo(button.dataset.howto));
+  });
   const stopButton = document.getElementById("stop-plan");
   if (stopButton) stopButton.addEventListener("click", stopPlan);
   result.querySelectorAll("button.save-day").forEach((button) => {
@@ -82,7 +118,7 @@ async function usePlan(plan, button) {
     const added = await Exercise.addMissing(uid, plan.exerciseNames(), have);
     await plan.use(uid);
     savedPlan = plan;
-    showPlan();
+    showPlan(plan);
     const addedText = added.length ? ` ${added.length} of its exercises were added to your list.` : "";
     showNotice(`This is now your plan.${addedText} The Log page shows what to do each day.`, "good");
   } catch (error) {
@@ -98,7 +134,7 @@ async function stopPlan() {
   try {
     await TrainingPlan.stop(uid);
     savedPlan = null;
-    showPlan();
+    showPlan(shownPlan);
     showNotice("You are not following a plan now.");
   } catch (error) {
     showNotice("Could not change your plan. Check your internet connection and try again.");
@@ -109,6 +145,13 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   showPlan();
 });
+
+// A new account comes here first, to pick a plan
+if (welcome) {
+  document.querySelector("h1").textContent = "Welcome to GymTrack";
+  document.getElementById("subtitle").innerHTML =
+    'Start by picking a plan: one of the popular programmes, or answer three questions to get one made for you. You can change it any time. <a href="log.html" id="skip-plan">Skip for now</a>';
+}
 
 // ---------- My workouts (the workout builder) ----------
 
@@ -296,7 +339,7 @@ whenLoggedIn(async (user, again) => {
     ]);
     showSaved();
     if (!again || builderRows.querySelectorAll("tr").length === 0) resetBuilder();
-    if (savedPlan && !again) {
+    if (savedPlan && !savedPlan.id && !again) {
       goal.value = savedPlan.goal;
       level.value = savedPlan.level;
       days.value = String(savedPlan.daysPerWeek);
@@ -305,5 +348,6 @@ whenLoggedIn(async (user, again) => {
     document.getElementById("my-workouts").hidden = true; // do not show the sample workout
     showNotice("Could not load your plan. Refresh the page to try again.");
   }
-  showPlan();
+  // Show your own plan, or (when the page is shown again) the one you were looking at
+  showPlan(again ? shownPlan : (savedPlan && savedPlan.id ? savedPlan : undefined));
 });

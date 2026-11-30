@@ -12,6 +12,8 @@ import { Exercise, kindOf, tidyName, COMMON_EXERCISES } from "../js/exercise.js"
 import { Database } from "../js/database.js";
 import { User, friendlyError } from "../js/user.js";
 import { SavedWorkout, targetText } from "../js/saved-workout.js";
+import { PLANS, PROGRAMMES } from "../js/plans.js";
+import { LIBRARY_IDS, findEntry, searchLibrary, hasHowTo, animationHtml, GROUPS } from "../js/library.js";
 
 // A workout from a date and [name, reps, weight] lists
 let nextId = 1;
@@ -609,4 +611,85 @@ test("saved workouts are saved, loaded A to Z and deleted", async () => {
   await Database.reset();
   localStorage.removeItem("gymtrack-copy:users/u1/savedWorkouts");
   assert.deepEqual((await SavedWorkout.getAll("u1")).map((w) => w.name), ["Push day"]);
+});
+
+// ---------- library.js (the exercise library) and the popular programmes ----------
+
+const libraryData = async () => {
+  const { readFile } = await import("node:fs/promises");
+  return JSON.parse(await readFile(new URL("../data/exercises.json", import.meta.url), "utf8"));
+};
+
+test("the library has the exercises, each with two photos, steps and a muscle group", async () => {
+  const library = await libraryData();
+  assert.ok(library.length > 700);
+  for (const entry of library) {
+    assert.equal(entry.images.length, 2, entry.id);
+    assert.ok(GROUPS.includes(entry.group) || entry.group === "Other", entry.id);
+    assert.ok(["weights", "bodyweight", "timed"].includes(entry.kind), entry.id);
+  }
+  assert.equal(new Set(library.map((e) => e.id)).size, library.length, "no ID twice");
+});
+
+test("every exercise in our plans, programmes and common list has a How to in the library", async () => {
+  const library = await libraryData();
+  const names = new Set([...COMMON_EXERCISES, ...[...PLANS, ...PROGRAMMES].flatMap((plan) => plan.exerciseNames())]);
+  for (const name of names) {
+    assert.ok(hasHowTo(name), `${name} has no library ID`);
+    assert.ok(findEntry(library, name), `${name}: ${LIBRARY_IDS[name.toLowerCase()]} is not in the library`);
+  }
+  assert.equal(findEntry(library, "Squat").name, "Barbell Squat");
+  assert.equal(findEntry(library, "  PLANK ").id, "Plank");
+  assert.equal(findEntry(library, "Some exercise of my own"), null);
+  assert.equal(findEntry(library, "Zercher Squats").id, "Zercher_Squats", "an exact library name also works");
+  assert.equal(findEntry(library, "Squat", "Zercher_Squats").id, "Zercher_Squats", "a saved library ID wins");
+});
+
+test("searching the library by words and muscle group", async () => {
+  const library = await libraryData();
+  const curls = searchLibrary(library, "hammer CURL", "");
+  assert.ok(curls.length >= 2);
+  assert.ok(curls.every((e) => /hammer/i.test(e.name) && /curl/i.test(e.name)));
+  const chest = searchLibrary(library, "", "Chest");
+  assert.ok(chest.length > 50 && chest.every((e) => e.group === "Chest"));
+  assert.deepEqual(searchLibrary(library, "nothing like this", ""), []);
+});
+
+test("the animation is the two photos, and names are made safe", () => {
+  const html = animationHtml({ name: 'A <b>"x"</b>', images: ["A/0.jpg", "A/1.jpg"] });
+  assert.match(html, /exercises\/A\/0\.jpg/);
+  assert.match(html, /class="second"/);
+  assert.doesNotMatch(html, /<b>/);
+});
+
+test("popular programmes: their days, IDs, and saving one", async () => {
+  assert.deepEqual(PROGRAMMES.map((p) => [p.id, p.daysPerWeek]), [
+    ["push-pull-legs", 6], ["phul", 4], ["body-part-split", 5], ["home-bodyweight", 3]
+  ]);
+  for (const plan of PROGRAMMES) {
+    assert.equal(TrainingPlan.programme(plan.id), plan);
+    assert.equal(new Set(plan.schedule.map((d) => d.day)).size, plan.daysPerWeek, `${plan.id}: one entry per day`);
+    for (const day of plan.schedule) {
+      for (const [, target] of day.exercises) assert.match(target, /^\d+ × \d+/, `${plan.id}: ${target}`);
+    }
+  }
+  // Programmes are not found by the three questions, so those still give one plan each
+  assert.equal(TrainingPlan.findPlan("Build muscle", "Intermediate", 4).name, "Upper and lower");
+  // A programme is saved by its ID, and loads again
+  await TrainingPlan.programme("phul").use("u1");
+  assert.deepEqual(fakeState().docs["users/u1/settings/plan"], { id: "phul" });
+  assert.equal((await TrainingPlan.load("u1")).id, "phul");
+  // Saturday is a training day in push, pull, legs
+  assert.equal(TrainingPlan.programme("push-pull-legs").dayOn("2026-11-21").title, "Legs");
+});
+
+test("an exercise added from the library remembers its library ID", async () => {
+  const exercise = await Exercise.add("u1", "Zercher Squats", "weights", "Zercher_Squats");
+  assert.equal(exercise.libraryId, "Zercher_Squats");
+  assert.deepEqual(fakeState().docs[`users/u1/exercises/${exercise.id}`], { name: "Zercher Squats", kind: "weights", libraryId: "Zercher_Squats" });
+  const plain = await Exercise.add("u1", "My own lift");
+  assert.deepEqual(fakeState().docs[`users/u1/exercises/${plain.id}`], { name: "My own lift", kind: "weights" });
+  const all = await Exercise.getAll("u1");
+  assert.equal(all.find((e) => e.name === "Zercher Squats").libraryId, "Zercher_Squats");
+  assert.equal(all.find((e) => e.name === "My own lift").libraryId, null);
 });

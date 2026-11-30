@@ -347,6 +347,11 @@ input[type="number"] {
   font-size: 13px;
 }
 
+.field-actions {
+  display: flex;
+  gap: 12px;
+}
+
 /* Small forms in a row: a new exercise on the Log page, changing one on the Exercises page */
 .new-exercise,
 .exercise-edit {
@@ -1534,4 +1539,264 @@ tbody tr {
   .builder-table .builder-remove {
     font-size: 13px;
   }
+}
+
+/* ============================================================
+   Exercise library and the How to window
+   ============================================================ */
+
+/* The start and end photos on top of each other: the end photo fades in and out,
+   so it plays like a short animation of the movement */
+.howto-animation {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 4 / 3;
+  margin: 0 auto 16px;
+  overflow: hidden;
+  background: var(--ground);
+  border-radius: var(--radius-control);
+}
+
+.howto-animation img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.howto-animation img.second {
+  animation: howto-move 2.4s ease-in-out infinite;
+}
+
+@keyframes howto-move {
+  0%, 35% { opacity: 0; }
+  50%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* People who turn off motion see the start and end photos side by side instead */
+@media (prefers-reduced-motion: reduce) {
+  .howto-animation {
+    aspect-ratio: 8 / 3;
+    max-width: 560px;
+  }
+
+  .howto-animation img {
+    width: 50%;
+  }
+
+  .howto-animation img.second {
+    left: 50%;
+    animation: none;
+    opacity: 1;
+  }
+}
+
+dialog.howto {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: var(--pad);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+dialog.howto::backdrop {
+  background: rgba(10, 10, 10, 0.45);
+}
+
+.howto-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.howto-head h2 {
+  font-size: 18px;
+}
+
+.howto-meta strong {
+  display: block;
+  font-weight: 500;
+}
+
+.howto-meta span {
+  font-size: 13px;
+}
+
+.howto-steps {
+  margin: 16px 0 0;
+  padding-left: 20px;
+  line-height: 1.55;
+}
+
+.howto-steps li + li {
+  margin-top: 8px;
+}
+
+.howto-credit,
+.library-credit {
+  margin-top: 16px;
+  font-size: 12px;
+}
+
+.howto-button {
+  margin-left: 8px;
+  font-size: 13px;
+}
+
+.library-intro {
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.library-filters {
+  display: grid;
+  grid-template-columns: 1fr 180px;
+  gap: var(--gap);
+  margin-bottom: 8px;
+}
+
+.library-filters input,
+.library-filters select {
+  margin-top: 0;
+}
+
+.library-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.library-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.library-list img {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  background: var(--ground);
+  border-radius: var(--radius-control);
+}
+
+.library-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.library-name strong {
+  display: block;
+  font-weight: 500;
+}
+
+.library-name span {
+  font-size: 13px;
+}
+
+.library-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
+.library-actions button.secondary {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.library-added {
+  font-size: 13px;
+}
+
+.library-foot {
+  padding-top: 12px;
+}
+
+@media (max-width: 760px) {
+  .library-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .library-list li {
+    flex-wrap: wrap;
+  }
+
+  .library-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* Popular programmes on the Training plan page */
+.programmes-intro {
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.programme-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button.programme {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  text-align: left;
+  color: var(--text);
+  background: var(--ground);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+}
+
+button.programme:hover {
+  background: var(--raised);
+}
+
+button.programme.chosen {
+  border-color: var(--text);
+}
+
+button.programme strong {
+  font-weight: 500;
+}
+
+button.programme span {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+button.programme .plan-saved {
+  color: var(--good-ink);
+  font-weight: 500;
+}
+
+/* Exercise names in a plan open the How to window */
+.plan-day .plan-howto {
+  font-weight: 400;
+  color: var(--text);
+  text-align: left;
 }

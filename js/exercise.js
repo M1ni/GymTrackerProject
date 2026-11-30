@@ -21,7 +21,14 @@ const KNOWN_KINDS = {
   "plank": "timed",
   "side plank": "timed",
   "wall sit": "timed",
-  "dead hang": "timed"
+  "dead hang": "timed",
+  "bodyweight squats": "bodyweight",
+  "walking lunges": "bodyweight",
+  "inverted rows": "bodyweight",
+  "glute bridges": "bodyweight",
+  "crunches": "bodyweight",
+  "mountain climbers": "bodyweight",
+  "bench dips": "bodyweight"
 };
 
 // The kind of an exercise from its name, e.g. "Plank" -> "timed". Anything else -> "weights".
@@ -41,16 +48,19 @@ export const COMMON_EXERCISES = [
 ];
 
 export class Exercise {
-  constructor(id, name, kind = "weights") {
+  // libraryId: the exercise in the exercise library (library.js), if it was added from there
+  constructor(id, name, kind = "weights", libraryId = null) {
     this.id = id;
     this.name = name;
     this.kind = kind;
+    this.libraryId = libraryId;
   }
 
   // Adds a new exercise to this user's list.
-  static async add(uid, name, kind = "weights") {
-    const id = await Database.save(`users/${uid}/exercises`, { name, kind });
-    return new Exercise(id, name, kind);
+  static async add(uid, name, kind = "weights", libraryId = null) {
+    const data = libraryId ? { name, kind, libraryId } : { name, kind };
+    const id = await Database.save(`users/${uid}/exercises`, data);
+    return new Exercise(id, name, kind, libraryId);
   }
 
   // Adds the exercises in names that are not in the list yet (have), all in one go.
@@ -68,7 +78,7 @@ export class Exercise {
   static async getAll(uid) {
     const rows = await Database.getAll(`users/${uid}/exercises`);
     return rows
-      .map((row) => new Exercise(row.id, row.name, row.kind || "weights"))
+      .map((row) => new Exercise(row.id, row.name, row.kind || "weights", row.libraryId || null))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 

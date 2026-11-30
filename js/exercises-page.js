@@ -4,6 +4,8 @@ import { Exercise, KIND_NAMES, COMMON_EXERCISES, kindOf, tidyName } from "./exer
 import { WorkoutHistory, bestOf, bestField } from "./history.js";
 import { drawBarbell } from "./plates.js";
 import { shortDate, escapeHtml, bestText } from "./format.js";
+import { loadLibrary, searchLibrary, hasHowTo, imageUrl, detailText, CREDIT } from "./library.js";
+import { openHowTo } from "./howto.js";
 
 const form = document.getElementById("exercise-form");
 const nameInput = document.getElementById("exercise-name");
@@ -35,6 +37,9 @@ function bestCell(sets) {
 function rowHtml(row, index) {
   const exercise = row.exercise;
   const kind = exercise.kind === "weights" ? "" : `<span class="kind">${KIND_NAMES[exercise.kind]}</span>`;
+  const howTo = hasHowTo(exercise.name, exercise.libraryId)
+    ? `<button type="button" class="text-button" data-howto="${index}" aria-label="How to do ${escapeHtml(exercise.name)}">How to</button>`
+    : "";
   const last = row.sets.length ? shortDate(row.sets[0].date) : "–";
   return `<tr>
       <td><span class="exercise-name">${escapeHtml(exercise.name)}</span>${kind}</td>
@@ -42,6 +47,7 @@ function rowHtml(row, index) {
       ${bestCell(row.sets)}
       <td class="right">${last}</td>
       <td class="right"><span class="row-actions">
+        ${howTo}
         <button class="text-button" data-edit="${index}">Edit</button>
         <button class="text-button" data-delete="${index}">Delete</button>
       </span></td>
@@ -85,11 +91,17 @@ function render() {
       <button type="button" class="text-button" id="add-common">add the ${COMMON_EXERCISES.length} common ones</button>
       (squat, bench press, deadlift and more).</td></tr>`;
     document.getElementById("add-common").addEventListener("click", addCommon);
+    showLibrary();
     return;
   }
 
   list.innerHTML = rows.map((row, index) => (row.exercise === editing ? editRowHtml(row, index) : rowHtml(row, index))).join("");
 
+  list.querySelectorAll("button[data-howto]").forEach((button) => {
+    const exercise = rows[Number(button.dataset.howto)].exercise;
+    button.addEventListener("click", () => openHowTo(exercise.name, exercise.libraryId));
+  });
+  showLibrary();
   list.querySelectorAll("button[data-delete]").forEach((button) => {
     const exercise = rows[Number(button.dataset.delete)].exercise;
     button.addEventListener("click", () => deleteExercise(exercise));
@@ -224,3 +236,93 @@ whenLoggedIn(async (user, again) => {
     list.innerHTML = '<tr><td colspan="5" class="muted">Could not load your exercises. Refresh the page to try again.</td></tr>';
   }
 });
+
+// ---------- The exercise library ----------
+
+const librarySearch = document.getElementById("library-search");
+const libraryGroup = document.getElementById("library-group");
+const libraryList = document.getElementById("library-list");
+const libraryMore = document.getElementById("library-more");
+const PAGE = 20; // exercises shown at a time
+let library = null; // all exercises in the library, once loaded
+let shown = PAGE;
+
+const inMyList = (entry) => exercises.some((e) =>
+  e.libraryId === entry.id || e.name.toLowerCase() === entry.name.toLowerCase());
+
+// The library exercises that match the search, with How to and Add buttons
+function showLibrary() {
+  if (!library) return;
+  const found = searchLibrary(library, librarySearch.value, libraryGroup.value);
+  const page = found.slice(0, shown);
+  if (found.length === 0) {
+    libraryList.innerHTML = '<li class="muted">No exercises match. Try fewer words, or another muscle group.</li>';
+  } else {
+    libraryList.innerHTML = page.map((entry, i) => `<li>
+        <img src="${escapeHtml(imageUrl(entry, 0))}" alt="" loading="lazy" width="64" height="64">
+        <div class="library-name"><strong>${escapeHtml(entry.name)}</strong>
+          <span class="muted">${escapeHtml(entry.group)} · ${escapeHtml(detailText(entry))}</span></div>
+        <span class="library-actions">
+          <button type="button" class="text-button" data-show="${i}" aria-label="How to do ${escapeHtml(entry.name)}">How to</button>
+          ${inMyList(entry)
+            ? '<span class="muted library-added">In your list ✓</span>'
+            : `<button type="button" class="secondary" data-add="${i}" aria-label="Add ${escapeHtml(entry.name)}">Add</button>`}
+        </span>
+      </li>`).join("");
+  }
+  libraryMore.hidden = found.length <= shown;
+  libraryList.querySelectorAll("button[data-show]").forEach((button) => {
+    const entry = page[Number(button.dataset.show)];
+    button.addEventListener("click", () => showEntry(entry));
+  });
+  libraryList.querySelectorAll("button[data-add]").forEach((button) => {
+    button.addEventListener("click", () => addFromLibrary(page[Number(button.dataset.add)], button));
+  });
+}
+
+// The How to window for a library exercise (it is already loaded)
+async function showEntry(entry) {
+  await openHowTo(entry.name, entry.id);
+}
+
+async function addFromLibrary(entry, button) {
+  if (!uid) {
+    showNotice("Preview mode: Firebase is not set up yet, so nothing is saved.");
+    return;
+  }
+  button.disabled = true;
+  try {
+    const exercise = await Exercise.add(uid, entry.name, entry.kind, entry.id);
+    exercises.push(exercise);
+    exercises.sort((a, b) => a.name.localeCompare(b.name));
+    render();
+    showNotice(`Added ${entry.name} to your exercises.`, "good");
+  } catch (error) {
+    button.disabled = false;
+    showNotice("Could not add the exercise. Check your internet connection and try again.");
+  }
+}
+
+librarySearch.addEventListener("input", () => {
+  shown = PAGE;
+  showLibrary();
+});
+libraryGroup.addEventListener("change", () => {
+  shown = PAGE;
+  showLibrary();
+});
+libraryMore.addEventListener("click", () => {
+  shown += PAGE;
+  showLibrary();
+});
+
+document.getElementById("library-credit").innerHTML = CREDIT;
+loadLibrary()
+  .then((loaded) => {
+    library = loaded;
+    document.getElementById("library-count").textContent = `${library.length} exercises`;
+    showLibrary();
+  })
+  .catch(() => {
+    libraryList.innerHTML = '<li class="muted">Could not load the exercise library. Refresh the page to try again.</li>';
+  });

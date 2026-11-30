@@ -6,6 +6,8 @@ import { Workout, WorkoutSet } from "./workout.js";
 import { WorkoutHistory, bestOf, bestField } from "./history.js";
 import { TrainingPlan } from "./plans.js";
 import { SavedWorkout } from "./saved-workout.js";
+import { hasHowTo } from "./library.js";
+import { openHowTo } from "./howto.js";
 import { drawBarbell, platesText, MAX_WEIGHT } from "./plates.js";
 import { kg, dayDate, heaviest, volume, describeSets, groupByExercise, escapeHtml, setText, bestText, bestFigure, weekStart } from "./format.js";
 
@@ -25,6 +27,7 @@ const platesHead = document.getElementById("plates-head");
 const emptyStart = document.getElementById("empty-start");
 const addCommonButton = document.getElementById("add-common");
 const newButton = document.getElementById("new-exercise-button");
+const howToButton = document.getElementById("howto-button");
 const newRow = document.getElementById("new-exercise");
 const newName = document.getElementById("new-exercise-name");
 const newKind = document.getElementById("new-exercise-kind");
@@ -94,7 +97,23 @@ function addToList(exercise) {
 function exerciseChanged() {
   updateColumns();
   updateSidePanels();
+  updateHowTo();
 }
+
+// "How to" shows the animation and steps for the chosen exercise, if the library has it
+function updateHowTo() {
+  const exercise = chosenExercise();
+  howToButton.hidden = !exercise || !hasHowTo(exercise.name, exercise.libraryId);
+}
+
+howToButton.addEventListener("click", () => {
+  const exercise = chosenExercise();
+  if (exercise) {
+    openHowTo(exercise.name, exercise.libraryId);
+  } else if (exerciseSelect.value) {
+    openHowTo(exerciseSelect.value); // preview mode: the sample exercises
+  }
+});
 
 exerciseSelect.addEventListener("change", () => {
   if (uid) exerciseChanged();

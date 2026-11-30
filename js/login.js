@@ -16,6 +16,7 @@ const forgot = document.getElementById("forgot");
 const forgotButton = document.getElementById("forgot-button");
 
 let registering = false; // false = log in form, true = register form
+let submitting = false; // true while the form is logging in or registering (it moves page itself)
 
 function showError(message) {
   errorBox.textContent = message;
@@ -78,14 +79,18 @@ form.addEventListener("submit", async (event) => {
   }
 
   submitButton.disabled = true;
+  submitting = true;
   try {
     if (registering) {
       await User.register(emailInput.value.trim(), passwordInput.value);
+      // A new account picks a training plan first
+      window.location.href = "plan.html?welcome";
     } else {
       await User.logIn(emailInput.value.trim(), passwordInput.value);
+      window.location.href = "log.html";
     }
-    window.location.href = "log.html";
   } catch (error) {
+    submitting = false;
     showError(friendlyError(error));
     submitButton.disabled = false;
   }
@@ -94,7 +99,7 @@ form.addEventListener("submit", async (event) => {
 if (isConfigured) {
   // Someone who is already logged in goes straight to the Log workout page.
   User.watch((user) => {
-    if (user) {
+    if (user && !submitting) {
       window.location.href = "log.html";
     }
   });
