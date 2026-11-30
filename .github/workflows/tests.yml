@@ -9,6 +9,13 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # The browser tests run in Chrome's engine (chromium), Firefox, and Safari's engine (webkit)
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      BROWSER: ${{ matrix.browser }}
     defaults:
       run:
         working-directory: tests
@@ -28,13 +35,16 @@ jobs:
           java-version: 21
 
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
 
+      # The unit and rules tests do not use a browser, so they only run once
       - name: Unit tests
+        if: matrix.browser == 'chromium'
         run: npm run test:unit
-      - name: Browser tests
+      - name: Browser tests (${{ matrix.browser }})
         run: npm run test:browser
       - name: Database rules tests
+        if: matrix.browser == 'chromium'
         run: npm run test:rules
 
       # If something failed, keep the screenshots so we can see what the page looked like
@@ -42,5 +52,5 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.browser }}
           path: tests/screenshots/

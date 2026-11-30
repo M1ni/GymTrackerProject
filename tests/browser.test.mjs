@@ -12,8 +12,14 @@ import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium, devices } from "playwright";
+import * as playwright from "playwright";
 import * as plates from "../js/plates.js";
+
+const { chromium, devices } = playwright;
+
+// Which browser to test in: chromium (default), firefox, or webkit (the engine of Safari).
+// e.g. BROWSER=webkit npm run test:browser
+const BROWSER = process.env.BROWSER || "chromium";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const FAKE = fileURLToPath(new URL("./fake-firebase/", import.meta.url));
@@ -95,7 +101,7 @@ before(async () => {
   await mkdir(SCREENSHOTS, { recursive: true });
   server = await startServer();
   base = `http://127.0.0.1:${server.address().port}/`;
-  browser = await chromium.launch();
+  browser = await playwright[BROWSER].launch();
   page = await newWindow();
 });
 
@@ -146,7 +152,7 @@ async function arriveAt(tab, file) {
       await tab.waitForLoadState("load");
       return;
     } catch (error) {
-      if (!/ERR_ABORTED|detached|interrupted/.test(String(error))) throw error;
+      if (!/ERR_ABORTED|detached|interrupted|canceled/.test(String(error))) throw error;
     }
   }
 }
@@ -1418,7 +1424,8 @@ test("32f. phone size: the Exercises page shows each exercise as a card", async 
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
-test("32g. the app on the phone: it can be installed, opens offline, and the rest alarm comes from the service worker", async () => {
+// Installing, offline and notifications are checked with Chrome's own tools, so only in chromium
+test("32g. the app on the phone: it can be installed, opens offline, and the rest alarm comes from the service worker", { skip: BROWSER !== "chromium" && "needs Chrome's own tools" }, async () => {
   // A browser of its own, with the service worker on (the other tests turn it off), and notifications allowed.
   // The "chromium" channel is needed for notifications without a screen.
   const appBrowser = await chromium.launch({ channel: "chromium" });

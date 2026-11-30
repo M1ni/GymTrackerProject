@@ -344,6 +344,13 @@ a {
   visibility: hidden;
 }
 
+/* Safari (WebKit) can keep parts that were added or shown while the page was hidden
+   (a builder row, the My workouts card) invisible after the page is shown.
+   Naming everything here makes it look at them again; nothing else changes. */
+.app.is-ready .content * {
+  visibility: visible;
+}
+
 .app:not(.is-ready) .content::before {
   content: "Loading…";
   position: absolute;
