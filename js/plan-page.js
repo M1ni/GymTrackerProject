@@ -3,12 +3,14 @@
 // "Use this plan" saves your choice, and the Log page then shows each day's exercises.
 // "My workouts" is the workout builder: make your own workout and save it (see saved-workout.js).
 import { whenLoggedIn, showNotice } from "./page.js";
-import { TrainingPlan, PROGRAMMES } from "./plans.js";
+import { TrainingPlan, PROGRAMMES, LEGEND_PROGRAMMES } from "./plans.js";
+import { downloadCalendar } from "./reminders.js";
 import { Exercise } from "./exercise.js";
 import { SavedWorkout, targetText, MAX_SETS, MAX_ITEMS } from "./saved-workout.js";
-import { escapeHtml } from "./format.js";
+import { escapeHtml, addDays, weekday } from "./format.js";
 import { hasHowTo } from "./library.js";
 import { openHowTo } from "./howto.js";
+import { openSheet } from "./notes-dialog.js";
 
 const form = document.getElementById("plan-form");
 const goal = document.getElementById("plan-goal");
@@ -25,22 +27,47 @@ const welcome = new URLSearchParams(window.location.search).has("welcome"); // a
 let exercises = []; // this user's exercises, A to Z
 let saved = []; // this user's saved workouts, A to Z
 
-// The popular programmes, as buttons
+// Today's date as "YYYY-MM-DD", using the computer's own time zone
+function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// The popular programmes, and the programmes of famous bodybuilders, as buttons
 function showProgrammes() {
-  const list = document.getElementById("programme-list");
-  list.innerHTML = PROGRAMMES.map((p, i) => `<li>
+  fillProgrammeList(document.getElementById("programme-list"), PROGRAMMES);
+  fillProgrammeList(document.getElementById("legend-list"), LEGEND_PROGRAMMES);
+}
+
+function fillProgrammeList(list, programmes) {
+  if (!list) return;
+  list.innerHTML = programmes.map((p, i) => `<li>
       <button type="button" class="programme${p === shownPlan ? " chosen" : ""}" data-programme="${i}" aria-pressed="${p === shownPlan}">
         <strong>${escapeHtml(p.name)}</strong>
-        <span>${p.daysPerWeek} days a week · ${escapeHtml(p.level)} · ${escapeHtml(p.goal)}</span>
+        <span>${p.howOften()} · ${escapeHtml(p.level)} · ${escapeHtml(p.goal)}</span>
         ${p === savedPlan ? '<span class="plan-saved">✓ Your plan</span>' : ""}
       </button>
     </li>`).join("");
   list.querySelectorAll("button[data-programme]").forEach((button) => {
     button.addEventListener("click", () => {
-      showPlan(PROGRAMMES[Number(button.dataset.programme)]);
+      showPlan(programmes[Number(button.dataset.programme)]);
       result.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   });
+}
+
+// The week strip of a rotation plan: the next two weeks, from its start (or from today)
+function rotationStrip(plan) {
+  const from = plan.start && plan.start > today() ? plan.start : today();
+  const shown = plan.start ? plan : Object.assign(Object.create(TrainingPlan.prototype), plan, { start: from });
+  return Array.from({ length: 14 }, (_, i) => {
+    const date = addDays(from, i);
+    const day = shown.dayOn(date);
+    const name = `${weekday(date)} ${Number(date.slice(8))}`;
+    return day
+      ? `<div class="day train"><strong>${name}</strong>Day ${day.number}<span class="day-title"> · ${day.title}</span></div>`
+      : `<div class="day"><strong>${name}</strong>Rest</div>`;
+  }).join("");
 }
 
 // Shows a plan: the one chosen in the form, unless a programme is given
@@ -54,7 +81,7 @@ function showPlan(chosen) {
   }
 
   // The week strip: training days in black, rest days in grey
-  const strip = WEEK.map((day) => {
+  const strip = plan.every ? rotationStrip(plan) : WEEK.map((day) => {
     const index = plan.schedule.findIndex((d) => d.day === day);
     if (index === -1) {
       return `<div class="day"><strong>${day}</strong>Rest</div>`;
@@ -70,13 +97,19 @@ function showPlan(chosen) {
         : `<span>${escapeHtml(name)}</span>`}<span>${sets}</span></li>`)
       .join("");
     const saveDay = uid ? `<button type="button" class="text-button save-day" data-day="${i}">Save as my workout</button>` : "";
-    return `<div class="plan-day"><h3>Day ${i + 1} · ${d.title}</h3><ul class="mini-list">${items}</ul>${saveDay}</div>`;
+    const sheet = `<button type="button" class="text-button sheet-day" data-sheet="${i}">Notes sheet</button>`;
+    return `<div class="plan-day"><h3>Day ${i + 1} · ${d.title}</h3><ul class="mini-list">${items}</ul><div class="day-actions">${saveDay}${sheet}</div></div>`;
   }).join("");
 
   // Use this plan, or (if it is already yours) stop using it
   const useBox = plan === savedPlan
     ? `<div class="plan-use"><p class="plan-saved">✓ This is your plan. The Log page shows what to do each day.</p>
-        <button type="button" id="stop-plan" class="text-button">Stop using it</button></div>`
+        <button type="button" id="stop-plan" class="text-button">Stop using it</button></div>
+      <div class="plan-remind">
+        <label>Remind me at <input type="time" id="remind-time" value="18:00"></label>
+        <button type="button" id="remind-plan" class="secondary">Add training days to my calendar</button>
+        <p class="muted">Saves a calendar file with your training days and a reminder 30 minutes before. Open it, and your phone adds them to its calendar.</p>
+      </div>`
     : `<div class="plan-use"><button type="button" id="use-plan">Use this plan</button>
         <p class="muted">Adds its exercises to your list, and the Log page shows each day's exercises.</p></div>`;
 
@@ -84,7 +117,7 @@ function showPlan(chosen) {
     ? `${escapeHtml(plan.name)}`
     : `${plan.goal}, ${plan.level.toLowerCase()}, ${plan.daysPerWeek} days a week`;
   const about = plan.id
-    ? `${plan.daysPerWeek} days a week · ${plan.level} · ${plan.goal}. ${plan.tip}`
+    ? `${plan.howOften()} · ${plan.level} · ${plan.goal}. ${plan.tip}`
     : `${plan.name}. ${plan.tip}`;
   result.innerHTML = `
     <h2>${heading}</h2>
@@ -101,6 +134,19 @@ function showPlan(chosen) {
   });
   const stopButton = document.getElementById("stop-plan");
   if (stopButton) stopButton.addEventListener("click", stopPlan);
+  const remindButton = document.getElementById("remind-plan");
+  if (remindButton) {
+    remindButton.addEventListener("click", () => {
+      downloadCalendar(plan, document.getElementById("remind-time").value || "18:00", today());
+      showNotice("Saved your training days as a calendar file. Open it to add them to your calendar.", "good");
+    });
+  }
+  result.querySelectorAll("button[data-sheet]").forEach((button) => {
+    const i = Number(button.dataset.sheet);
+    const day = plan.schedule[i];
+    button.addEventListener("click", () =>
+      openSheet(`Day ${i + 1} · ${day.title}`, day.exercises.map(([name, target]) => ({ name, target })), exercises));
+  });
   result.querySelectorAll("button.save-day").forEach((button) => {
     const number = Number(button.dataset.day) + 1;
     button.addEventListener("click", () => saveDay(plan.schedule[number - 1], number, button));
@@ -116,7 +162,7 @@ async function usePlan(plan, button) {
   try {
     const have = await Exercise.getAll(uid);
     const added = await Exercise.addMissing(uid, plan.exerciseNames(), have);
-    await plan.use(uid);
+    await plan.use(uid, today());
     savedPlan = plan;
     showPlan(plan);
     const addedText = added.length ? ` ${added.length} of its exercises were added to your list.` : "";
@@ -173,9 +219,16 @@ function showSaved() {
     .map((w, i) => `<li>
         <div><strong>${escapeHtml(w.name)}</strong>
           <span class="muted">${w.items.map((item) => `${escapeHtml(item.name)} ${escapeHtml(item.target)}`).join(" · ")}</span></div>
-        <button type="button" class="text-button" data-delete="${i}" aria-label="Delete ${escapeHtml(w.name)}">Delete</button>
+        <span class="row-actions">
+          <button type="button" class="text-button icon-button" data-sheet="${i}" aria-label="Notes sheet for ${escapeHtml(w.name)}" title="Notes sheet"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="10" height="12" rx="1.5"/><path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3"/></svg></button>
+          <button type="button" class="text-button" data-delete="${i}" aria-label="Delete ${escapeHtml(w.name)}">Delete</button>
+        </span>
       </li>`)
     .join("");
+  savedList.querySelectorAll("button[data-sheet]").forEach((button) => {
+    const workout = saved[Number(button.dataset.sheet)];
+    button.addEventListener("click", () => openSheet(workout.name, workout.items, exercises));
+  });
   savedList.querySelectorAll("button[data-delete]").forEach((button) => {
     button.addEventListener("click", () => deleteSaved(saved[Number(button.dataset.delete)]));
   });
@@ -186,20 +239,29 @@ function kindOfChoice(select) {
   return exercise ? exercise.kind : "weights";
 }
 
+// What the second number of a row counts: reps, seconds (a plank) or km (a run)
+const AMOUNTS = {
+  timed: { name: "Seconds", most: 3600, start: 30 },
+  distance: { name: "Km", most: 100, start: 5 }
+};
+const amountFor = (kind) => AMOUNTS[kind] || { name: "Reps", most: 100, start: 10 };
+
 // Numbers the rows again and sets the labels (a timed exercise counts seconds, not reps)
 function updateBuilder() {
   const rows = [...builderRows.querySelectorAll("tr")];
   let anyTimed = false;
+  let anyDistance = false;
   rows.forEach((row, i) => {
-    const timed = kindOfChoice(row.querySelector(".builder-exercise")) === "timed";
-    anyTimed = anyTimed || timed;
+    const kind = kindOfChoice(row.querySelector(".builder-exercise"));
+    anyTimed = anyTimed || kind === "timed";
+    anyDistance = anyDistance || kind === "distance";
     row.querySelector(".builder-exercise").setAttribute("aria-label", `Exercise ${i + 1}`);
     row.querySelector(".builder-sets").setAttribute("aria-label", `Sets for exercise ${i + 1}`);
     const amount = row.querySelector(".builder-amount");
-    amount.setAttribute("aria-label", `${timed ? "Seconds" : "Reps"} for exercise ${i + 1}`);
-    amount.max = timed ? 3600 : 100;
+    amount.setAttribute("aria-label", `${amountFor(kind).name} for exercise ${i + 1}`);
+    amount.max = amountFor(kind).most;
   });
-  amountHead.textContent = anyTimed ? "Reps or seconds" : "Reps";
+  amountHead.textContent = anyDistance ? "Reps, seconds or km" : anyTimed ? "Reps or seconds" : "Reps";
   builderAdd.disabled = rows.length >= MAX_ITEMS || exercises.length === 0;
 }
 
@@ -211,12 +273,14 @@ function addBuilderRow() {
   row.innerHTML = `
     <td><select class="builder-exercise">${exercises
       .map((e) => `<option${e === first ? " selected" : ""}>${escapeHtml(e.name)}</option>`).join("")}</select></td>
-    <td><input type="number" class="builder-sets" min="1" max="${MAX_SETS}" value="3"></td>
-    <td><input type="number" class="builder-amount" min="1" max="100" value="${first && first.kind === "timed" ? 30 : 10}"></td>
+    <td><input type="number" class="builder-sets" min="1" max="${MAX_SETS}" value="${first && first.kind === "distance" ? 1 : 3}"></td>
+    <td><input type="number" class="builder-amount" min="1" max="100" value="${amountFor(first && first.kind).start}"></td>
     <td><button type="button" class="text-button builder-remove">Remove</button></td>`;
   row.querySelector(".builder-exercise").addEventListener("change", (event) => {
     const amount = row.querySelector(".builder-amount");
-    amount.value = kindOfChoice(event.target) === "timed" ? 30 : 10;
+    const kind = kindOfChoice(event.target);
+    amount.value = amountFor(kind).start;
+    if (kind === "distance") row.querySelector(".builder-sets").value = 1;
     updateBuilder();
   });
   row.querySelector(".builder-remove").addEventListener("click", () => {
@@ -245,12 +309,12 @@ function builderItems() {
     const kind = kindOfChoice(row.querySelector(".builder-exercise"));
     const sets = Number(row.querySelector(".builder-sets").value);
     const amount = Number(row.querySelector(".builder-amount").value);
-    const most = kind === "timed" ? 3600 : 100;
+    const most = amountFor(kind).most;
     if (!Number.isInteger(sets) || sets < 1 || sets > MAX_SETS) {
       return { error: `Exercise ${i + 1}: sets must be a whole number from 1 to ${MAX_SETS}.` };
     }
     if (!Number.isInteger(amount) || amount < 1 || amount > most) {
-      return { error: `Exercise ${i + 1}: ${kind === "timed" ? "seconds" : "reps"} must be a whole number from 1 to ${most}.` };
+      return { error: `Exercise ${i + 1}: ${amountFor(kind).name.toLowerCase()} must be a whole number from 1 to ${most}.` };
     }
     if (items.some((item) => item.name === name)) {
       return { error: `${name} is in this workout twice.` };
