@@ -2,11 +2,25 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Personal bests - GymTrack</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    // The theme picked with the theme button (see js/theme.js), set before the page is drawn
+    try { var theme = localStorage.getItem("gymtrack-theme"); if (theme) document.documentElement.dataset.theme = theme; } catch (e) {}
+  </script>
+  <title>Progress and bests - GymTrack</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#f4f3f1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="GymTrack">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="css/style.css">
   <!-- Every script this page uses, so the browser loads them all at once (see tests/unit.test.mjs) -->
   <link rel="modulepreload" href="js/bests-page.js">
@@ -16,9 +30,14 @@
   <link rel="modulepreload" href="js/firebase-config.js">
   <link rel="modulepreload" href="js/database.js">
   <link rel="modulepreload" href="js/plates.js">
+  <link rel="modulepreload" href="js/theme.js">
+  <link rel="modulepreload" href="js/pwa.js">
   <link rel="modulepreload" href="js/history.js">
   <link rel="modulepreload" href="js/format.js">
   <link rel="modulepreload" href="js/workout.js">
+  <link rel="modulepreload" href="js/progress.js">
+  <link rel="modulepreload" href="js/chart.js">
+  <link rel="modulepreload" href="js/bodyweight.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore-lite.js">
@@ -26,7 +45,7 @@
 <body>
   <div class="app">
     <aside class="sidebar">
-      <a href="log.html" class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="13" width="26" height="2" rx="1" fill="#141414"/><rect x="6" y="5" width="4" height="18" rx="1" fill="#1d5fbf"/><rect x="18" y="5" width="4" height="18" rx="1" fill="#1d5fbf"/><rect x="3" y="9" width="2.5" height="10" rx="1" fill="#c4242a"/><rect x="22.5" y="9" width="2.5" height="10" rx="1" fill="#c4242a"/></svg>GymTrack</a>
+      <a href="log.html" class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="13" width="26" height="2" rx="1" fill="currentColor"/><rect x="6" y="5" width="4" height="18" rx="1" fill="#1d5fbf"/><rect x="18" y="5" width="4" height="18" rx="1" fill="#1d5fbf"/><rect x="3" y="9" width="2.5" height="10" rx="1" fill="#c4242a"/><rect x="22.5" y="9" width="2.5" height="10" rx="1" fill="#c4242a"/></svg>GymTrack</a>
       <nav class="menu" aria-label="Main menu">
         <a href="log.html"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><span class="long">Log workout</span><span class="short">Log</span></a>
         <a href="history.html"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></svg>History</a>
@@ -36,14 +55,18 @@
       </nav>
       <div class="account">
         <span id="user-email">Not logged in</span>
+        <button type="button" class="text-button theme-button" data-theme-button><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor" stroke="none"/></svg>Theme: <span class="theme-name">Auto</span></button>
         <button id="logout-button" class="text-button">Log out</button>
       </div>
     </aside>
 
     <div>
       <header class="phone-bar">
-        <a href="log.html" class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="13" width="26" height="2" rx="1" fill="#141414"/><rect x="6" y="5" width="4" height="18" rx="1" fill="#1d5fbf"/><rect x="18" y="5" width="4" height="18" rx="1" fill="#1d5fbf"/><rect x="3" y="9" width="2.5" height="10" rx="1" fill="#c4242a"/><rect x="22.5" y="9" width="2.5" height="10" rx="1" fill="#c4242a"/></svg>GymTrack</a>
-        <button id="logout-button-phone" class="text-button">Log out</button>
+        <a href="log.html" class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="13" width="26" height="2" rx="1" fill="currentColor"/><rect x="6" y="5" width="4" height="18" rx="1" fill="#1d5fbf"/><rect x="18" y="5" width="4" height="18" rx="1" fill="#1d5fbf"/><rect x="3" y="9" width="2.5" height="10" rx="1" fill="#c4242a"/><rect x="22.5" y="9" width="2.5" height="10" rx="1" fill="#c4242a"/></svg>GymTrack</a>
+        <div class="phone-actions">
+          <button type="button" class="text-button theme-button" data-theme-button><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor" stroke="none"/></svg><span class="theme-name">Auto</span></button>
+          <button id="logout-button-phone" class="text-button">Log out</button>
+        </div>
       </header>
 
       <main class="content">
@@ -51,10 +74,33 @@
 
         <div class="title-row">
           <div>
-            <h1>Personal bests</h1>
+            <h1>Progress and bests</h1>
             <p id="subtitle">Your heaviest weight for each exercise, from 5 workouts</p>
           </div>
         </div>
+
+        <!-- Am I getting stronger? The last 4 weeks against the 4 weeks before (js/progress.js) -->
+        <section id="strength" class="card strength">
+          <div class="card-head"><h2>Am I getting stronger?</h2><span class="muted">Last 4 weeks</span></div>
+          <p id="strength-answer" class="strength-answer">Yes: stronger in 3 of 4 exercises.</p>
+          <ul id="strength-list" class="mini-list strength-list"></ul>
+        </section>
+
+        <!-- One exercise over time, as a chart (js/chart.js) -->
+        <section id="progress" class="card progress-card">
+          <div class="card-head">
+            <h2>Progress</h2>
+            <select id="progress-exercise" aria-label="Exercise to show"></select>
+          </div>
+          <div id="progress-metrics" class="segmented" role="group" aria-label="What to show"></div>
+          <p id="progress-about" class="muted progress-about"></p>
+          <div id="progress-chart" class="chart-box"></div>
+          <p id="progress-summary" class="progress-summary"></p>
+          <details class="chart-table">
+            <summary>Show as a table</summary>
+            <table><tbody id="progress-table"></tbody></table>
+          </details>
+        </section>
 
         <!-- Sample data so the design can be seen. Replaced by the real data in weeks 4 and 5. -->
         <section id="top-best" class="card top-best">
@@ -93,6 +139,22 @@
               </tr>
             </tbody>
           </table>
+        </section>
+
+        <!-- Body weight: one number a day (js/bodyweight.js) -->
+        <section id="body-weight" class="card body-weight">
+          <div class="card-head"><h2>Body weight</h2><span id="body-weight-latest" class="muted num"></span></div>
+          <form id="body-weight-form" class="body-weight-form">
+            <label>Date <input type="date" id="body-weight-date" required></label>
+            <label>Weight (kg) <input type="number" id="body-weight-kg" min="20" max="400" step="0.1" inputmode="decimal" placeholder="80.5" required></label>
+            <button type="submit">Save</button>
+          </form>
+          <div id="body-weight-chart" class="chart-box"></div>
+          <p id="body-weight-summary" class="progress-summary"></p>
+          <details class="chart-table">
+            <summary>All weigh-ins</summary>
+            <ul id="body-weight-list" class="mini-list"></ul>
+          </details>
         </section>
 
       </main>
