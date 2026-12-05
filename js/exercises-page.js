@@ -43,10 +43,10 @@ function rowHtml(row, index) {
   const last = row.sets.length ? shortDate(row.sets[0].date) : "–";
   return `<tr>
       <td><span class="exercise-name">${escapeHtml(exercise.name)}</span>${kind}</td>
-      <td class="right">${row.workouts}</td>
+      <td class="right" data-label="Workouts">${row.workouts}</td>
       ${bestCell(row.sets)}
-      <td class="right">${last}</td>
-      <td class="right"><span class="row-actions">
+      <td class="right" data-label="Last done">${last}</td>
+      <td class="right actions-cell"><span class="row-actions">
         ${howTo}
         <button class="text-button" data-edit="${index}">Edit</button>
         <button class="text-button" data-delete="${index}">Delete</button>
