@@ -9,6 +9,7 @@ How to use each part of GymTrack. Everything works the same on a computer and on
 1. **Register** with your email and a password of at least 6 characters, or **log in**. *Forgot password?* sends you an email to reset it.
 2. A new account is asked to **pick a plan** (Plan page). You can also skip it and log workouts freely.
 3. On the Log page, **Add the common exercises** fills your list in one click. You can add your own exercises at any time.
+   Just looking around, or showing GymTrack to someone? On a new account, **Fill this account with 12 weeks of sample workouts** adds sample workouts, body weight and a plan. Use an account made for it: the samples are saved like real workouts.
 4. Optional: install GymTrack as an app on your phone ([see below](#gymtrack-as-an-app-on-your-phone)).
 
 ## Log page: today's workout
@@ -27,7 +28,7 @@ There are two ways to log a workout.
 
 Tap **Start workout** (or **Continue workout**, or **Resume workout** if you left one open).
 
-1. The screen shows one exercise at a time, with chips at the top to jump between them.
+1. The screen shows one exercise at a time, with chips at the top to jump between them. The top bar shows how long you have been training.
 2. A tip says what to try today, for example *"You did 12 reps in every set: try 62.5 kg × 8 today"*. The weight and reps are already filled in.
 3. Change them with **−** and **+**. A change also goes to the sets below it.
 4. For barbell exercises it shows the plates for each side, for example *25 + 15 each side*.
@@ -42,7 +43,7 @@ Tap **Start workout** (or **Continue workout**, or **Resume workout** if you lef
 - **Supersets:** an arrow (→) in the plan means a superset. After the last set of that exercise there is no rest, and the next exercise opens straight away.
 
 **Finishing**
-- **Finish** shows a summary: time, exercises, sets, weight lifted, the change from last time and new personal bests.
+- **Finish** shows a summary: time, exercises, sets, weight lifted, new personal bests, and how today compares with last time. It compares the weight *per set*, so a shorter workout is not called a worse one.
 - **Share as a picture** sends it to your friends or stories, or saves it on a computer.
 - **Done** closes it.
 

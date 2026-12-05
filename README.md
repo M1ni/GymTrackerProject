@@ -20,6 +20,7 @@ Built for the ITC 2205 team project at Deree (Fall 2026).
 
 - [Features](#features)
 - [Installing it on a phone](#installing-it-on-a-phone)
+- [Showing GymTrack to someone](#showing-gymtrack-to-someone)
 - [How it is built](#how-it-is-built)
 - [Project files](#project-files)
 - [Running it on your computer](#running-it-on-your-computer)
@@ -85,6 +86,7 @@ Built for the ITC 2205 team project at Deree (Fall 2026).
 - Dark theme: it follows the phone, and there is a switch.
 - Fast pages: your data is kept in the browser, so a page you have opened before shows at once. The copy is deleted when you log out.
 - Works as an app on the phone (see below).
+- Sample workouts for trying it: a new, empty account can be filled with 12 weeks of sample workouts, body weight and a plan in one click (see [Showing GymTrack to someone](#showing-gymtrack-to-someone)).
 
 ## Installing it on a phone
 
@@ -101,6 +103,22 @@ Once installed:
 The service worker keeps the rest timer, so on Android the notification also comes with the screen off.
 
 On an iPhone, iOS pauses web apps soon after you leave them. So the notification only comes while GymTrack is open or was just left. A notification for a fully closed app would need a push server, which GymTrack does not have. iPhones also do not vibrate for web apps; the beep and the notification still work.
+
+## Showing GymTrack to someone
+
+For a presentation or a quick look, use an account made for it, so your own data stays clean:
+
+1. Register a new account (for example `demo@yourname.com`).
+2. On the Log page, tap **Fill this account with 12 weeks of sample workouts**.
+
+The account then has:
+- the beginner plan *Push, legs, pull*, getting stronger week by week, with a missed week;
+- runs on some Saturdays;
+- body weight every Monday.
+
+Every page has something to show: the Today card, the calendar, progress charts, bests and workout mode.
+
+The button is only shown on an account with no exercises yet. The samples are saved like real workouts.
 
 ## How it is built
 

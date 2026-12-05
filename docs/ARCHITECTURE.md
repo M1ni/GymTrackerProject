@@ -79,7 +79,7 @@ A **set** in `sets` is one of:
 | localStorage | `gymtrack-session:<uid>` | the workout in progress in workout mode, so a reload or a closed tab loses nothing |
 | localStorage | `gymtrack-theme` | Auto, Dark or Light |
 | localStorage | `gymtrack-recap-hidden` | the last week or month recap you closed |
-| Cache Storage | `gymtrack-v2` | the site's files and the Firebase SDK files, saved by the service worker |
+| Cache Storage | `gymtrack-v3` | the site's files and the Firebase SDK files, saved by the service worker |
 
 ## Workout mode (`js/session.js`)
 
@@ -98,7 +98,7 @@ A **set** in `sets` is one of:
   - It also sends the end time to the service worker (`postMessage({ type: "rest-alarm", at })`). The service worker shows the notification if GymTrack is not on the screen at that moment.
   - A new message replaces the alarm, and `{ at: null }` cancels it.
   - Supersets: a target with "→" means no rest after the last set of that exercise.
-- **The summary** counts work sets only. `share-image.js` draws it on a 1080 × 1350 canvas, to share or save.
+- **The summary** counts work sets only. It compares today with last time per set (`changeText` in `coach.js`), so a day with fewer sets is not called "less". `share-image.js` draws it on a 1080 × 1350 canvas, to share or save.
 
 ## The service worker (`sw.js`) and the app
 
@@ -145,6 +145,7 @@ A **set** in `sets` is one of:
 | `session.js` | workout mode |
 | `share-image.js` | the summary picture |
 | `reminders.js` | the calendar file (.ics) with the training days |
+| `demo.js` | 12 weeks of sample workouts for an empty account (for trying GymTrack or a presentation) |
 | `notes.js`, `notes-dialog.js` | a workout as a Notes sheet, and reading one back (text or screenshot) |
 | `library.js`, `howto.js` | the exercise library and the How to window |
 | `theme.js` | the theme button |
