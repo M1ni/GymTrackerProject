@@ -1,65 +1,173 @@
 # GymTrack
 
-A simple gym workout tracker website, built for the ITC 2205 team project at Deree (Fall 2026).
+[![Tests](https://github.com/M1ni/GymTrackerProject/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/M1ni/GymTrackerProject/actions/workflows/tests.yml)
 
+A gym workout tracker for the web and the phone: log your sets, follow a training plan, and see yourself get stronger.
+
+**Live site:** https://m1ni.github.io/GymTrackerProject/
+
+Built for the ITC 2205 team project at Deree (Fall 2026).
 **Team:** Andrew Apazidis, Bogdan Zhakun (X AE A-Xii, Group 4)
 
-**Built with:** HTML, CSS, JavaScript and Firebase, hosted on GitHub Pages.
+<p>
+  <img src="docs/images/today.jpg" width="190" alt="The Log page on a phone: today's plan day, the week so far and the streak">
+  <img src="docs/images/workout-mode.jpg" width="190" alt="Workout mode: warm-up sets, plus and minus buttons for weight and reps, and the plates for each side">
+  <img src="docs/images/rest-timer.jpg" width="190" alt="The rest timer at the bottom of workout mode">
+  <img src="docs/images/history.jpg" width="190" alt="The History page with the training calendar">
+</p>
+
+## Contents
+
+- [Features](#features)
+- [Installing it on a phone](#installing-it-on-a-phone)
+- [How it is built](#how-it-is-built)
+- [Project files](#project-files)
+- [Running it on your computer](#running-it-on-your-computer)
+- [Setting up Firebase](#setting-up-firebase)
+- [Testing](#testing)
+- [Publishing](#publishing)
+- [More documentation](#more-documentation)
+- [Credits](#credits)
 
 ## Features
 
-1. Register and log in
-2. Add exercises
-3. Log a workout
-4. View workout history
-5. Search workouts
-6. See personal bests
-7. Get a personalised training plan (ready-made plans chosen by goal, level and days per week)
+### The course requirements
 
-Also:
+| | Requirement | Where |
+|---|---|---|
+| F1 | Register and log in (and reset a forgotten password) | `index.html` |
+| F2 | Add exercises | Exercises page |
+| F3 | Log a workout | Log page |
+| F4 | View workout history | History page |
+| F5 | Search workouts | History page |
+| F6 | See personal bests | Bests page |
+| F7 | Get a personalised training plan (by goal, level and days per week) | Plan page |
 
-- Getting started: a new account can add the common exercises in one click, and **+ New** adds an exercise without leaving the Log page
-- Exercise library: 736 exercises you can search by name or muscle group and add to your list, each with a **How to** window that plays a short animation (start and end photos) and gives the steps. How to is also on the Log page and on every exercise in a plan
-- Popular programmes: push, pull, legs (6 days), power and size upper and lower (PHUL, 4 days), one muscle group a day (5 days) and bodyweight at home (3 days), next to our 8 plans. A new account is asked to pick a plan first
-- My workouts (the workout builder): on the Plan page, build your own workout (for example Push day) from your exercises with the sets and reps to aim for, or save a day of a ready-made plan in one click. On the Log page, pick it and tap an exercise to fill in its sets
-- Following a plan: **Use this plan** saves it, and the Log page then shows each day's exercises; tap one to fill in its sets with last time's weight
-- Bodyweight exercises (like pull-ups) and timed ones (like a plank, in seconds), with bests in reps or seconds
-- Renaming an exercise, which also renames it in your past workouts
-- Fast pages: your data is kept in the browser, so a page you have opened before shows at once while Firebase is checked in the background (the copy is deleted when you log out)
-- Forgot password, fixing a workout afterwards (change a weight or reps, or remove a set), a "Today so far" list while you log, a message when you beat your personal best, and the total weight lifted for each workout and week
+### Training
 
-## Files
+- **Workout mode:** **Start workout** opens a full-screen view that takes you through the day one set at a time. Weight and reps are filled in, − and + change them, and the tick saves the set at once. It shows the plates to put on each side of the bar.
+- **Rest timer:** starts after each set. It is longer after heavy sets, and there is none inside a superset (→). It has −15 s, +15 s and Skip. When the rest is over it beeps, vibrates and shows a notification.
+- **Warm-up sets:** at 50%, 75% and 90% of the work weight. They are kept with the workout, but left out of bests, totals and advice.
+- **Progression tip:** says what to try today, from what you did last time. Add 2.5 kg once every set reaches the top of the rep range; otherwise aim for one more rep. After two hard workouts in a row, go 10% lighter.
+- **Workout summary:** time, sets, weight lifted, new bests and the change from last time. **Share as a picture** shares it or saves it.
+- **Kinds of exercises:**
+  - with weights;
+  - bodyweight (like pull-ups);
+  - timed (like a plank);
+  - cardio (distance and time, with the pace).
 
-- `index.html`: log in and register (F1)
-- `log.html`, `history.html`, `exercises.html`, `bests.html`, `plan.html`: the pages you see after logging in
-- `css/style.css`: the styling for every page
-- `js/firebase-config.js`: the Firebase project settings
-- `js/firebase.js`: connects the site to Firebase
-- `js/user.js`: the `User` class from the class diagram (register, log in, log out)
-- `js/login.js`: code for the log in page
-- `js/page.js`: shared code for the other pages (shows the email, log out, sends logged-out users to the log in page)
-- `js/database.js`: the `Database` class, the one place that reads and writes Firebase (with Firestore Lite), and keeps the copy of your data in the browser
-- `js/exercise.js`, `js/workout.js`, `js/history.js`: the `Exercise`, `Workout`, `WorkoutSet` and `WorkoutHistory` classes from the class diagram
-- `js/exercises-page.js`, `js/log.js`, `js/history-page.js`: code for the Exercises (F2), Log workout (F3) and History with search (F4, F5) pages
-- `js/bests-page.js`: the Personal bests page (F6)
-- `js/plans.js`, `js/plan-page.js`: the `TrainingPlan` class with the 8 ready-made plans (and saving the one you choose), and the Training plan page (F7)
-- `js/library.js`, `js/howto.js`: the exercise library and the How to window
-- `data/exercises.json`: the exercise library, made from free-exercise-db by `data/make-exercises.py`
-- `js/saved-workout.js`: the `SavedWorkout` class for the workout builder (My workouts)
-- `js/format.js`: turns saved data into text, such as "3 × 8 at 57.5 kg"
-- `js/plates.js`: draws a weight as the plates on a 20 kg bar
-- `firestore.rules`: the database rules, also pasted into the Firebase console
-- `firebase.json`: Firebase settings, used by the tests (and by `firebase deploy` if we ever use it)
-- `tests/`: the automated tests (see Testing below)
-- `.github/workflows/tests.yml`: runs the tests on GitHub after every push
+### Plans and programmes
+
+- 8 ready-made plans, chosen by goal, level and days per week.
+- Popular programmes: push, pull, legs; PHUL; one muscle group a day; bodyweight at home.
+- Programmes of famous bodybuilders:
+  - Mike Mentzer's Heavy Duty: beginner, the Ideal Routine and the Consolidated Routine;
+  - Arnold Schwarzenegger's Golden Six and his 6-day split;
+  - Ronnie Coleman's split;
+  - Kevin Levrone's split.
+- **Use this plan:** the Log page then shows each day's exercises.
+- **My workouts:** build your own workout (for example *Push day*) from your exercises.
+- **Reminders:** download your training days as a calendar file, with an alert 30 minutes before each workout.
+
+### Seeing progress
+
+- **Today card** on the Log page: today's plan day or a rest day, the week so far, your streak of weeks in a row, and the last workout.
+- **Week and month in review:** on the first days of a week or month (workouts, sets, weight lifted, new bests, compared with the time before).
+- **Training calendar** on the History page: one square per day for the last year, darker on days with more sets.
+- **Progress charts** for each exercise (estimated one-rep max, top weight, volume) and for body weight. Plus an *Am I getting stronger?* card.
+- **Personal bests,** and a message when you beat one.
+
+### Everything else
+
+- An exercise library of 736 exercises. You can search it by name or muscle, and each exercise has a **How to** window with an animation and the steps.
+- Fixing a workout afterwards. Renaming an exercise also renames it in your past workouts.
+- Notes: a workout as a sheet for the phone's Notes app, and reading a filled-in sheet back, also from a screenshot.
+- Dark theme: it follows the phone, and there is a switch.
+- Fast pages: your data is kept in the browser, so a page you have opened before shows at once. The copy is deleted when you log out.
+- Works as an app on the phone (see below).
+
+## Installing it on a phone
+
+GymTrack is a web app (PWA), so it installs from the browser, without an app store.
+
+- **Android** (Chrome, Edge, Samsung Internet): tap **Install app** in the top bar, or the browser's own *Install* offer. In Firefox: menu (⋮), then *Install* or *Add to Home screen*.
+- **iPhone and iPad** (iOS 16.4 or newer): in Safari (or Chrome), tap *Share*, then **Add to Home Screen**. The installed app has its own login, so log in once more there.
+
+Once installed:
+- it opens full screen from its own icon;
+- it opens even with no connection, showing your data from your last visit;
+- the rest timer in workout mode can show a notification.
+
+The service worker keeps the rest timer, so on Android the notification also comes with the screen off.
+
+On an iPhone, iOS pauses web apps soon after you leave them. So the notification only comes while GymTrack is open or was just left. A notification for a fully closed app would need a push server, which GymTrack does not have. iPhones also do not vibrate for web apps; the beep and the notification still work.
+
+## How it is built
+
+- **HTML, CSS and JavaScript modules, with no build step.** The files in this repository are exactly what the browser loads.
+- **Firebase Authentication** for accounts, and **Cloud Firestore (Firestore Lite)** for the data. Each user's data is kept under `users/{uid}/`. The rules in `firestore.rules` allow you to read and change only your own data.
+- **GitHub Pages** hosts the site from the `main` branch.
+- **A service worker** (`sw.js`) keeps a copy of the site's files, so the app opens offline. It also shows the rest timer's notifications.
+
+The classes follow the project's class diagram:
+- `User`, `Exercise`, `Workout`, `WorkoutSet`, `WorkoutHistory`, `TrainingPlan`;
+- also `SavedWorkout` and `Database`.
+
+How the parts fit together, and the data each page saves, are explained in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Project files
+
+```
+index.html            Log in and register (F1)
+log.html              Log a workout, the Today card, workout mode (F3)
+history.html          Workout history, search and the training calendar (F4, F5)
+exercises.html        Your exercises and the exercise library (F2)
+bests.html            Progress charts, personal bests and body weight (F6)
+plan.html             Training plans, programmes and My workouts (F7)
+css/style.css         The styling for every page, light and dark
+js/                   The code (one file per page, and the shared classes)
+data/exercises.json   The exercise library (made by data/make-exercises.py)
+images/               The login photo and the app icons
+sw.js                 The service worker (offline copy and notifications)
+manifest.webmanifest  The app's name, icons and colours, for installing it
+firestore.rules       Who may read and write what in the database
+firebase.json         Firebase settings, used by the rules tests
+tests/                The automated tests (see tests/README.md)
+docs/                 More documentation, and the pictures in this README
+.github/              The tests on GitHub, and the issue and pull request templates
+```
+
+What each file in `js/` does is listed in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#the-javascript-files).
 
 ## Running it on your computer
 
-The pages use JavaScript modules, so open them through a local server instead of double-clicking the file. In VS Code, the Live Server extension works. Until `js/firebase-config.js` has the real values, the site runs in preview mode: you can see every page, but nothing is saved.
+The pages use JavaScript modules, so open them through a local server, not by double-clicking a file. Either:
+- in VS Code, use the **Live Server** extension; or
+- run this, then open http://localhost:8000:
+
+```bash
+python3 -m http.server 8000
+```
+
+Until `js/firebase-config.js` has real values, the site runs in **preview mode**: you can see every page with sample data, but nothing is saved.
+
+The service worker always asks the network first, so a new version shows straight away. If you ever see an old page, reload it.
+
+## Setting up Firebase
+
+The site already points at our Firebase project. To use your own:
+
+1. Create a project in the [Firebase console](https://console.firebase.google.com/).
+2. Add a web app, and paste its settings into `js/firebase-config.js`.
+3. In **Authentication**, turn on **Email/Password**.
+4. In **Firestore Database**, create a database, then paste the contents of `firestore.rules` into its **Rules** tab and publish them.
+5. In **Authentication → Settings → Authorised domains**, add the domain the site runs on (for example `yourname.github.io`).
 
 ## Testing
 
-The `tests` folder has three sets of automated tests. GitHub runs them after every push (see the Actions tab). To run them on your computer you need Node.js 22, and Java 21 for the rules tests:
+The `tests` folder has three sets of automated tests. GitHub runs all of them after every push and on every pull request (see the **Actions** tab).
+
+To run them on your computer you need Node.js 22, and Java 21 for the rules tests:
 
 ```bash
 cd tests
@@ -68,12 +176,29 @@ npx playwright install chromium
 npm test
 ```
 
-- `unit.test.mjs`: the code that does not need a browser, such as dates, plates, search, personal bests, and saving and changing workouts.
-- `browser.test.mjs`: opens the site in Chromium and uses every page like a person would, on a computer and a phone-sized screen. Firebase is swapped for a stand-in (`tests/fake-firebase/`), so it never touches our real accounts or data. Screenshots are saved in `tests/screenshots/`.
-- `rules.test.mjs`: checks `firestore.rules` in the Firebase emulator, so you can only see and change your own data.
+| Command | What it checks |
+|---|---|
+| `npm run test:unit` | The code that needs no browser: dates, plates, search, bests, saving workouts, the progression tip, streaks, recaps, the calendar file, warm-ups, the service worker's file list |
+| `npm run test:browser` | Uses every page in Chromium like a person would, on a computer and on phones. This includes workout mode, installing the app, offline use and the rest notification. Firebase is swapped for a stand-in, so it never touches real accounts |
+| `npm run test:rules` | Checks `firestore.rules` in the Firebase emulator: you can only see and change your own data |
 
-You can also run one set at a time: `npm run test:unit`, `npm run test:browser` or `npm run test:rules`.
+More about the tests: [tests/README.md](tests/README.md).
+
+## Publishing
+
+GitHub Pages publishes the `main` branch, so a change is live a minute or two after it is merged into `main`.
+
+Work happens on a separate branch and is merged into `main` only when the tests pass. How we work together is described in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## More documentation
+
+- [docs/USER_GUIDE.md](docs/USER_GUIDE.md): how to use each page
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the code is organised, the data model, the offline copy and the service worker
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to make a change, the rules the tests check, and how to add a page or a programme
+- [tests/README.md](tests/README.md): the tests in detail
 
 ## Credits
 
 - Exercise library (names, muscles, steps and photos): [free-exercise-db](https://github.com/yuhonas/free-exercise-db), public domain (Unlicense). The photos are loaded from its GitHub.
+- Font: [Geist](https://vercel.com/font) by Vercel (SIL Open Font License), from Google Fonts.
+- Firebase by Google.
