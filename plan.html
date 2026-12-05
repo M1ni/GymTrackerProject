@@ -84,43 +84,11 @@
         <div class="title-row">
           <div>
             <h1>My training plan</h1>
-            <p id="subtitle">Choose a goal, level and days per week to get a ready-made plan.</p>
+            <p id="subtitle">Answer three questions, or pick a programme.</p>
           </div>
         </div>
 
-        <!-- Sample data so the design can be seen. Replaced by the real data in weeks 4 and 5. -->
-        <form id="plan-form" class="card">
-          <div class="fields" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr)) auto;align-items:end;margin-bottom:0">
-            <label>Goal
-              <select id="plan-goal"><option>Build muscle</option><option>Get stronger</option></select>
-            </label>
-            <label>Level
-              <select id="plan-level"><option>Beginner</option><option>Intermediate</option></select>
-            </label>
-            <label>Days per week
-              <select id="plan-days"><option>3</option><option>4</option></select>
-            </label>
-            <button type="submit">Show my plan</button>
-          </div>
-        </form>
-
-        <section id="programmes" class="card" style="margin-top:12px">
-          <div class="card-head">
-            <h2>Popular programmes</h2>
-          </div>
-          <p class="muted programmes-intro">Well-known ways to train, written out day by day. Tap one to see it.</p>
-          <ul id="programme-list" class="programme-list"></ul>
-        </section>
-
-        <section id="legends" class="card" style="margin-top:12px">
-          <div class="card-head">
-            <h2>Programmes of famous bodybuilders</h2>
-          </div>
-          <p class="muted programmes-intro">Written out from their books, articles and interviews. Mike Mentzer's Heavy Duty: one all-out set and long rests. Arnold, Ronnie Coleman and Kevin Levrone: classic splits with many sets, for when you have trained a few years.</p>
-          <ul id="legend-list" class="programme-list"></ul>
-        </section>
-
-        <section id="plan-result" class="card" style="margin-top:12px">
+        <section id="plan-result" class="card">
           <h2>Build muscle, beginner, 3 days a week</h2>
           <p class="muted" style="margin-top:4px">Train on three days with a rest day after each. Add 2.5 kg when every set feels easy.</p>
           <div class="week-strip">
@@ -148,13 +116,51 @@
           </div>
         </section>
 
+        <!-- Another plan: three questions, or a programme. Folded once you have a plan (js/plan-page.js). -->
+        <details id="plan-choose" class="fold plan-choose" open>
+          <summary>Choose a plan</summary>
+          <div class="stack">
+          <!-- Sample data so the design can be seen. Replaced by the real data in weeks 4 and 5. -->
+          <form id="plan-form" class="card">
+            <div class="fields" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr)) auto;align-items:end;margin-bottom:0">
+              <label>Goal
+                <select id="plan-goal"><option>Build muscle</option><option>Get stronger</option></select>
+              </label>
+              <label>Level
+                <select id="plan-level"><option>Beginner</option><option>Intermediate</option></select>
+              </label>
+              <label>Days per week
+                <select id="plan-days"><option>3</option><option>4</option></select>
+              </label>
+              <button type="submit">Show my plan</button>
+            </div>
+          </form>
+
+          <section id="programmes" class="card">
+            <div class="card-head">
+              <h2>Popular programmes</h2>
+            </div>
+            <p class="muted programmes-intro">Well-known plans, day by day.</p>
+            <ul id="programme-list" class="programme-list"></ul>
+          </section>
+
+          <section id="legends" class="card">
+            <div class="card-head">
+              <h2>Programmes of famous bodybuilders</h2>
+            </div>
+            <p class="muted programmes-intro">From their books and interviews. Best after a few years of training.</p>
+            <ul id="legend-list" class="programme-list"></ul>
+          </section>
+          </div>
+        </details>
+
         <!-- The workout builder. Sample data so the design can be seen in preview mode. -->
-        <section id="my-workouts" class="card" style="margin-top:12px">
+        <section id="my-workouts" class="card">
           <div class="card-head">
             <h2>My workouts</h2>
             <a href="log.html">Log one</a>
           </div>
-          <p class="muted builder-intro">Build your own workout and save it. Start it from More on the Today page.</p>
+          <p class="muted builder-intro">Your own workouts. Start one from More on Today.</p>
           <ul id="saved-list" class="mini-list saved-list">
             <li><div><strong>Push day</strong><span class="muted">Bench press 3 × 10 · Shoulder press 3 × 10 · Triceps dips 3 × 12</span></div><button type="button" class="text-button">Delete</button></li>
           </ul>

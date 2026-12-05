@@ -1,4 +1,5 @@
 // Code for the Training plan page (F7: personalised training plan).
+// Your plan comes first. Choosing another one (three questions, or a programme) is folded away below it.
 // Showing a plan needs no database, so that also works in preview mode.
 // "Use this plan" saves your choice, and the Log page then shows each day's exercises.
 // "My workouts" is the workout builder: make your own workout and save it (see saved-workout.js).
@@ -17,6 +18,7 @@ const goal = document.getElementById("plan-goal");
 const level = document.getElementById("plan-level");
 const days = document.getElementById("plan-days");
 const result = document.getElementById("plan-result");
+const chooser = document.getElementById("plan-choose");
 
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -102,15 +104,15 @@ function showPlan(chosen) {
 
   // Use this plan, or (if it is already yours) stop using it
   const useBox = plan === savedPlan
-    ? `<div class="plan-use"><p class="plan-saved">✓ This is your plan. The Today page shows what to do each day.</p>
+    ? `<div class="plan-use"><p class="plan-saved">✓ This is your plan. Today shows each day's workout.</p>
         <button type="button" id="stop-plan" class="text-button">Stop using it</button></div>
       <div class="plan-remind">
         <label>Remind me at <input type="time" id="remind-time" value="18:00"></label>
         <button type="button" id="remind-plan" class="secondary">Add training days to my calendar</button>
-        <p class="muted">Saves a calendar file with your training days and a reminder 30 minutes before. Open it, and your phone adds them to its calendar.</p>
+        <p class="muted">A reminder 30 minutes before each workout.</p>
       </div>`
     : `<div class="plan-use"><button type="button" id="use-plan">Use this plan</button>
-        <p class="muted">Adds its exercises to your list, and the Today page shows what to do each day.</p></div>`;
+        <p class="muted">Its exercises are added to your list.</p></div>`;
 
   const heading = plan.id
     ? `${escapeHtml(plan.name)}`
@@ -119,12 +121,13 @@ function showPlan(chosen) {
     ? `${plan.howOften()} · ${plan.level} · ${plan.goal}. ${plan.tip}`
     : `${plan.name}. ${plan.tip}`;
   result.innerHTML = `
+    <p class="plan-label">${plan === savedPlan ? "Your plan" : "Preview"}</p>
     <h2>${heading}</h2>
-    <p class="muted" style="margin-top:4px">${escapeHtml(about)} Tap an exercise to see how to do it.</p>
+    <p class="muted" style="margin-top:4px">${escapeHtml(about)}</p>
     <div class="week-strip">${strip}</div>
     <div class="plan-days">${dayBoxes}</div>
     ${useBox}
-    <p class="muted" style="margin-top:16px;font-size:13px">Start light and learn each exercise with good form. If you have an injury or a health condition, check with a doctor first.</p>`;
+    <p class="muted" style="margin-top:16px;font-size:13px">Start light. Injured or unwell? Ask a doctor first.</p>`;
 
   const useButton = document.getElementById("use-plan");
   if (useButton) useButton.addEventListener("click", () => usePlan(plan, useButton));
@@ -163,9 +166,10 @@ async function usePlan(plan, button) {
     const added = await Exercise.addMissing(uid, plan.exerciseNames(), have);
     await plan.use(uid, today());
     savedPlan = plan;
+    updateChooser(chooser.open);
     showPlan(plan);
     const addedText = added.length ? ` ${added.length} of its exercises were added to your list.` : "";
-    showNotice(`This is now your plan.${addedText} The Today page shows what to do each day.`, "good");
+    showNotice(`This is now your plan.${addedText} Today shows each day's workout.`, "good");
   } catch (error) {
     button.disabled = false;
     showNotice("Could not save your plan. Check your internet connection and try again.");
@@ -179,6 +183,7 @@ async function stopPlan() {
   try {
     await TrainingPlan.stop(uid);
     savedPlan = null;
+    updateChooser();
     showPlan(shownPlan);
     showNotice("You are not following a plan now.");
   } catch (error) {
@@ -189,7 +194,17 @@ async function stopPlan() {
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   showPlan();
+  result.scrollIntoView({ behavior: "smooth", block: "start" });
 });
+
+// With a plan, choosing another one is folded away; without one, it is open
+function updateChooser(open = !savedPlan) {
+  chooser.open = open;
+  chooser.querySelector("summary").textContent = savedPlan ? "Choose another plan" : "Choose a plan";
+  document.getElementById("subtitle").textContent = savedPlan
+    ? `You train ${savedPlan.howOften().toLowerCase()}.`
+    : "Answer three questions, or pick a programme.";
+}
 
 // ---------- My workouts (the workout builder) ----------
 
@@ -405,5 +420,6 @@ whenLoggedIn(async (user, again) => {
     showNotice("Could not load your plan. Refresh the page to try again.");
   }
   // Show your own plan, or (when the page is shown again) the one you were looking at
+  if (!again) updateChooser();
   showPlan(again ? shownPlan : (savedPlan && savedPlan.id ? savedPlan : undefined));
 });
