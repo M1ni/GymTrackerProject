@@ -58,9 +58,8 @@ export function openSheet(title, items, exercises, date = today()) {
   if (!sheetDialog) sheetDialog = makeDialog("notes-sheet", "Notes sheet");
   const body = sheetDialog.querySelector(".notes-body");
   body.innerHTML = `
-    <p class="muted notes-intro">Put this in the Notes app on your phone. After each set, write what you did, e.g. <strong>60 x 10</strong>
-      (just the reps for bodyweight exercises, the seconds for timed ones, and the km and time for a run, e.g. <strong>5 km 27:30</strong>). After the workout, take a screenshot and
-      use <strong>Import from notes</strong> under More on the Today page.</p>
+    <p class="muted notes-intro">Put it in your phone's Notes. After each set, write what you did, e.g. <strong>60 x 10</strong> or <strong>5 km 27:30</strong>.
+      Then use <strong>Import from notes</strong> (More, on Today).</p>
     <textarea class="sheet-text" readonly rows="${Math.min(18, text.split("\n").length)}" aria-label="The notes sheet">${escapeHtml(text)}</textarea>
     <div class="notes-actions">
       <button type="button" data-copy>Copy</button>
@@ -109,8 +108,7 @@ export function openImport(exercises, onSave) {
   if (!importDialog) importDialog = makeDialog("import-window", "Import from notes");
   const body = importDialog.querySelector(".notes-body");
   body.innerHTML = `
-    <p class="muted notes-intro">Paste your filled-in note below, or choose a screenshot of it.
-      Before anything is saved, you can check and fix what was read.</p>
+    <p class="muted notes-intro">Paste your note, or choose a screenshot of it. You check it before it is saved.</p>
     <div class="notes-actions">
       <label class="button secondary file-button">Choose screenshot
         <input type="file" accept="image/*" class="visually-hidden" data-file>

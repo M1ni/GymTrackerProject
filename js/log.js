@@ -534,7 +534,7 @@ function showPlanDay() {
   } else {
     day = plan.nextDay(date);
     planTitle.textContent = date === today() ? "Rest day today" : `${dayDate(date)} is a rest day`;
-    planNote.textContent = `Next: ${dayDate(day.date)}, Day ${day.number} · ${day.title}. Training anyway? Tap an exercise.`;
+    planNote.textContent = `Next: ${dayDate(day.date)}, Day ${day.number} · ${day.title}.`;
   }
 
   // For today, the Today card at the top already says which day it is and how the week goes,
@@ -664,8 +664,8 @@ function updateHero() {
     hero.note.textContent = loggedNames
       ? `${plural(loggedNames, "exercise")} and ${plural(logged.sets.length, "set")} so far.`
       : exercises.length
-        ? "Start a workout and add exercises as you go. Or choose a plan, and GymTrack tells you what to do each day."
-        : "Add some exercises first, or choose a plan: its exercises are added for you.";
+        ? "Start a workout and add exercises as you go, or choose a plan."
+        : "Add some exercises first, or choose a plan.";
     hero.start.textContent = loggedNames ? "Keep training" : "Start a workout";
     hero.start.hidden = exercises.length === 0;
     heroAction = () => startSession("Workout", []);

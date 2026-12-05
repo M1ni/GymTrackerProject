@@ -41,7 +41,7 @@ export function openDemoPicker(answers, onPick) {
       <button type="button" class="text-button" data-close>Close</button>
     </div>
     <div class="notes-body">
-      <p class="muted">For trying GymTrack, or showing it to someone. The samples are saved like real workouts, with a plan and body weight, so use an account made for it.</p>
+      <p class="muted">Saved like real workouts, with a plan and body weight. Use an account made for trying GymTrack.</p>
       <div class="choice-list demo-samples">
         ${SAMPLES.map((s, i) => `<button type="button" class="choice" data-sample="${i}">
             <strong>${escapeHtml(s.name)}</strong>

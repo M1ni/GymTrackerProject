@@ -42,7 +42,7 @@ export function setUpInstallButton(tell) {
           if (choice && choice.outcome === "accepted") remove();
           offer = null;
         } else if (isIPhone()) {
-          tell("To install GymTrack on your iPhone: tap the Share button (the square with an arrow), then “Add to Home Screen”. Open GymTrack from its new icon and log in once more there: it runs full screen and can alert you when a rest is over (iOS 16.4 or newer).");
+          tell("To install GymTrack on your iPhone: tap the Share button (the square with an arrow), then “Add to Home Screen”. Open it from the new icon and log in once more.");
         } else {
           tell("To install GymTrack: open the browser menu (⋮) and tap “Install app” or “Add to Home screen”. Then open it from its new icon.");
         }

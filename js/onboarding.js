@@ -57,7 +57,7 @@ export function showOnboarding(card, options) {
   function stepGoal() {
     render(1, `
       <h1>Welcome to GymTrack</h1>
-      <p class="onboarding-lead">Answer two quick questions, and GymTrack makes you a plan: what to do each day, and how much to lift.</p>
+      <p class="onboarding-lead">Two questions, and you get a plan: what to do each day, and how much to lift.</p>
       <h2>What is your goal?</h2>
       <div class="choice-list">
         ${GOALS.map(([goal, text]) => `<button type="button" class="choice" data-goal="${goal}"><strong>${goal}</strong><span>${text}</span></button>`).join("")}
@@ -121,7 +121,7 @@ export function showOnboarding(card, options) {
     const names = next.exercises.map(([name]) => name).join(", ");
     render(3, `
       <h2>Your plan is ready: ${escapeHtml(plan.name)}</h2>
-      <p class="onboarding-lead">${plan.howOften()}, ${escapeHtml(plan.level.toLowerCase())} level. Its exercises are in your list, and Today shows what to do each day.</p>
+      <p class="onboarding-lead">${plan.howOften()}, ${escapeHtml(plan.level.toLowerCase())} level. Today shows each day's workout.</p>
       <div class="onboarding-day">
         <p class="hero-date">${today ? "Today" : `First workout: ${dayDate(next.date)}`}</p>
         <p><strong>Day ${next.number} · ${escapeHtml(next.title)}</strong></p>
