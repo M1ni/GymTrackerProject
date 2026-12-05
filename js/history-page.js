@@ -4,17 +4,29 @@ import { isConfigured } from "./firebase.js";
 import { WorkoutHistory } from "./history.js";
 import { WorkoutSet } from "./workout.js";
 import { drawBarbell, MAX_WEIGHT } from "./plates.js";
-import { kg, shortDate, dayName, weekStart, weekTitle, describeSets, groupByExercise, heaviest, volume, escapeHtml } from "./format.js";
+import { kg, shortDate, dayName, weekStart, weekTitle, describeSets, groupByExercise, heaviest, volume, escapeHtml, timeText, parseTime } from "./format.js";
+import { trainingDays, weekStreak, longestWeekStreak } from "./activity.js";
+import { drawCalendar } from "./calendar.js";
 
 const list = document.getElementById("workout-list");
 const subtitle = document.getElementById("subtitle");
 const searchBox = document.getElementById("search-box");
+const calendarCard = document.getElementById("calendar");
+const calendarBox = document.getElementById("calendar-box");
+const calendarStreak = document.getElementById("calendar-streak");
+const calendarSummary = document.getElementById("calendar-summary");
 
 let uid = null;
 let history = new WorkoutHistory([]);
 let editing = null; // the workout being changed, if any
 
 const plural = (count, word) => `${count} ${count === 1 ? word : word + "s"}`;
+
+// For a workout without weights: the km run (or ridden, rowed…), if any
+function distanceHtml(sets) {
+  const total = sets.reduce((sum, s) => sum + (s.distance || 0), 0);
+  return total ? `<span class="num">Distance <strong>${Math.round(total * 100) / 100} km</strong></span>` : '<span class="num">No weights</span>';
+}
 
 // The HTML for one workout
 function workoutHtml(workout, index) {
@@ -27,8 +39,8 @@ function workoutHtml(workout, index) {
   const top = heaviest(workout.sets);
   const topHtml = top
     ? `${drawBarbell(top)}<span class="num">Heaviest set <strong>${kg(top)} kg</strong></span>`
-    : '<span class="num">No weights</span>';
-  return `<article class="workout">
+    : distanceHtml(workout.sets);
+  return `<article class="workout" id="day-${workout.date}">
     <div class="workout-date"><strong>${shortDate(workout.date)}</strong><span>${dayName(workout.date)}</span></div>
     <ul class="workout-lifts">${lifts}</ul>
     <div class="workout-top">${topHtml}</div>
@@ -46,14 +58,24 @@ function workoutHtml(workout, index) {
 // (or seconds, for timed exercises like a plank).
 function editHtml(workout, index) {
   const anyTimed = workout.sets.some((s) => s.seconds !== null);
+  const anyDistance = workout.sets.some((s) => s.distance != null);
   const rows = groupByExercise(workout.sets).map((group) => group.sets.map((set, i) => {
     const label = `${escapeHtml(group.name)} set ${i + 1}`;
     const timed = set.seconds !== null;
+    if (set.distance != null) {
+      // A run: the km, and the time as minutes:seconds
+      return `<tr data-set="${workout.sets.indexOf(set)}">
+      <td class="edit-name">${i === 0 ? `<strong>${escapeHtml(group.name)}</strong>` : ""}<span>Set ${i + 1}</span></td>
+      <td><input type="number" class="weight distance" min="0.01" max="300" step="any" value="${set.distance}" required aria-label="Distance in km for ${label}"></td>
+      <td><input type="text" class="amount time" value="${set.seconds ? timeText(set.seconds) : ""}" placeholder="mm:ss" pattern="\\d+(:\\d{1,2}){0,2}" aria-label="Time for ${label}, minutes:seconds"></td>
+      <td class="right"><button type="button" class="text-button" data-remove-set data-label="${label}" aria-label="Remove ${label}">Remove</button></td>
+    </tr>`;
+    }
     const amountBox = timed
       ? `<input type="number" class="amount seconds" min="1" max="3600" value="${set.seconds}" required aria-label="Seconds for ${label}">`
       : `<input type="number" class="amount reps" min="1" max="100" value="${set.reps}" required aria-label="Reps for ${label}">`;
     return `<tr data-set="${workout.sets.indexOf(set)}">
-      <td class="edit-name">${i === 0 ? `<strong>${escapeHtml(group.name)}</strong>` : ""}<span>Set ${i + 1}</span></td>
+      <td class="edit-name">${i === 0 ? `<strong>${escapeHtml(group.name)}</strong>` : ""}<span>${set.warmup ? "Warm-up" : `Set ${i + 1}`}</span></td>
       <td><input type="number" class="weight" min="0" max="${MAX_WEIGHT}" step="any" value="${set.weight}" required aria-label="Weight in kg for ${label}"></td>
       <td>${amountBox}</td>
       <td class="right"><button type="button" class="text-button" data-remove-set data-label="${label}" aria-label="Remove ${label}">Remove</button></td>
@@ -64,7 +86,7 @@ function editHtml(workout, index) {
     <div class="workout-date"><strong>${shortDate(workout.date)}</strong><span>${dayName(workout.date)}</span></div>
     <form class="edit-form" data-index="${index}">
       <table class="sets edit-sets">
-        <thead><tr><th>Exercise</th><th>Weight (kg)</th><th>${anyTimed ? "Reps or seconds" : "Reps"}</th><th><span class="visually-hidden">Remove</span></th></tr></thead>
+        <thead><tr><th>Exercise</th><th>${anyDistance ? "Kg or km" : "Weight (kg)"}</th><th>${anyDistance ? "Amount or time" : anyTimed ? "Reps or seconds" : "Reps"}</th><th><span class="visually-hidden">Remove</span></th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
       <div class="edit-foot">
@@ -75,7 +97,55 @@ function editHtml(workout, index) {
   </article>`;
 }
 
+// Today's date as "YYYY-MM-DD", using the computer's own time zone
+function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// ---------- The training calendar ----------
+
+function drawTrainingCalendar(workouts) {
+  calendarCard.hidden = workouts.length === 0;
+  if (workouts.length === 0) return;
+  const days = trainingDays(workouts);
+  const now = today();
+  const { first, weeks } = drawCalendar(calendarBox, days, now, showDay);
+  const dates = [...days.keys()];
+  const shown = dates.filter((date) => date >= first).length;
+  calendarSummary.textContent = `${plural(shown, "workout")} in the last ${weeks} weeks`;
+  const streak = weekStreak(dates, now);
+  const longest = longestWeekStreak(dates);
+  calendarStreak.textContent = streak
+    ? `${plural(streak, "week")} in a row${longest > streak ? ` · best ${longest}` : ""}`
+    : `Best: ${plural(longest, "week")} in a row`;
+}
+
+// A click on a day in the calendar: show that workout in the list
+function showDay(date) {
+  if (searchBox.value || editing) {
+    searchBox.value = "";
+    editing = null;
+    render();
+  }
+  const article = document.getElementById(`day-${date}`);
+  if (!article) return;
+  article.scrollIntoView({ behavior: "smooth", block: "center" });
+  article.classList.remove("flash");
+  void article.offsetWidth; // starts the highlight again if the same day is clicked twice
+  article.classList.add("flash");
+}
+
+let lastWidth = 0;
+window.addEventListener("resize", () => {
+  if (calendarBox.clientWidth === lastWidth) return;
+  lastWidth = calendarBox.clientWidth;
+  if (isConfigured) drawTrainingCalendar(history.workouts);
+  else drawSampleCalendar();
+});
+
 function render() {
+  drawTrainingCalendar(history.workouts);
   const query = searchBox.value.trim();
   const workouts = query ? history.search(query) : history.workouts;
   const total = history.workouts.length;
@@ -177,11 +247,16 @@ function setUpEditForm(editForm, workout) {
     event.preventDefault();
     const sets = [...editForm.querySelectorAll("tbody tr:not(.removed)")].map((row) => {
       const original = workout.sets[Number(row.dataset.set)];
+      const warm = Boolean(original.warmup); // a warm-up stays a warm-up
+      if (original.distance != null) {
+        const time = row.querySelector(".amount").value.trim();
+        return new WorkoutSet(original.exerciseName, null, 0, time ? parseTime(time) : null, Number(row.querySelector(".weight").value), warm);
+      }
       const weight = Number(row.querySelector(".weight").value);
       const amount = Number(row.querySelector(".amount").value);
       return original.seconds !== null
-        ? new WorkoutSet(original.exerciseName, null, weight, amount)
-        : new WorkoutSet(original.exerciseName, amount, weight);
+        ? new WorkoutSet(original.exerciseName, null, weight, amount, null, warm)
+        : new WorkoutSet(original.exerciseName, amount, weight, null, null, warm);
     });
 
     // Every set removed: that is the same as deleting the workout
@@ -230,11 +305,19 @@ function filterSample() {
   subtitle.textContent = words.length ? `${shown} of 5 sample workouts match "${searchBox.value.trim()}"` : "5 workouts in the last two weeks";
 }
 
+// Preview mode: the calendar of the sample workouts on the page
+function drawSampleCalendar() {
+  const sample = [["2026-11-02", 6], ["2026-11-04", 6], ["2026-11-06", 6], ["2026-11-09", 6], ["2026-11-11", 6], ["2026-11-13", 9]];
+  drawTrainingCalendar(sample.map(([date, count]) => ({ date, sets: Array.from({ length: count }, (_, i) => ({ exerciseName: `Lift ${i % 3}`, reps: 8, weight: 50 })) })));
+}
+if (!isConfigured) drawSampleCalendar();
+
 // again is true when the page is shown again with newer data
 whenLoggedIn(async (user, again) => {
   uid = user.uid;
   if (!again) {
     list.innerHTML = '<section class="card"><p class="muted">Loading your workouts…</p></section>';
+    calendarCard.hidden = true;
   }
   try {
     history = await WorkoutHistory.load(uid);
@@ -252,5 +335,6 @@ whenLoggedIn(async (user, again) => {
     }
   } catch (error) {
     list.innerHTML = '<section class="card"><p class="muted">Could not load your workouts. Refresh the page to try again.</p></section>';
+    calendarCard.hidden = true;
   }
 });
