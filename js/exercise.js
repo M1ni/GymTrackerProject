@@ -3,11 +3,12 @@ import { Database } from "./database.js";
 
 // The kinds of exercise. They change what you type on the Log page:
 // "weights" (kg and reps), "bodyweight" (reps, and extra kg if you add any)
-// and "timed" (seconds, like a plank).
+// "timed" (seconds, like a plank) and "distance" (km and a time, like a run).
 export const KIND_NAMES = {
   weights: "With weights",
   bodyweight: "Bodyweight",
-  timed: "Timed (seconds)"
+  timed: "Timed (seconds)",
+  distance: "Distance (km and time)"
 };
 
 // Exercises we know are not done with weights
@@ -18,6 +19,7 @@ const KNOWN_KINDS = {
   "triceps dips": "bodyweight",
   "dips": "bodyweight",
   "sit-ups": "bodyweight",
+  "hanging leg raises": "bodyweight",
   "plank": "timed",
   "side plank": "timed",
   "wall sit": "timed",
@@ -28,7 +30,22 @@ const KNOWN_KINDS = {
   "glute bridges": "bodyweight",
   "crunches": "bodyweight",
   "mountain climbers": "bodyweight",
-  "bench dips": "bodyweight"
+  "bench dips": "bodyweight",
+  "running": "distance",
+  "run": "distance",
+  "jogging": "distance",
+  "treadmill": "distance",
+  "treadmill run": "distance",
+  "walking": "distance",
+  "hiking": "distance",
+  "cycling": "distance",
+  "bike": "distance",
+  "exercise bike": "distance",
+  "stationary bike": "distance",
+  "rowing": "distance",
+  "rowing machine": "distance",
+  "elliptical": "distance",
+  "swimming": "distance"
 };
 
 // The kind of an exercise from its name, e.g. "Plank" -> "timed". Anything else -> "weights".

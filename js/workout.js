@@ -3,30 +3,50 @@ import { Database } from "./database.js";
 
 export class WorkoutSet {
   // A timed exercise (like a plank) has seconds instead of reps: reps is null.
+  // A distance exercise (like running) has the distance in km, and its time in seconds (or null).
   // weight 0 means bodyweight.
-  constructor(exerciseName, reps, weight, seconds = null) {
+  // warmup is true for a warm-up set (workout mode): it is kept with the workout, but bests,
+  // progress, the weight lifted and the coach's advice leave it out.
+  constructor(exerciseName, reps, weight, seconds = null, distance = null, warmup = false) {
     this.exerciseName = exerciseName;
     this.reps = reps;
     this.weight = weight;
     this.seconds = seconds;
+    this.distance = distance;
+    this.warmup = warmup;
   }
 
   // The same set under a new exercise name (see Exercise.update)
   renamed(name) {
-    return new WorkoutSet(name, this.reps, this.weight, this.seconds);
+    return new WorkoutSet(name, this.reps, this.weight, this.seconds, this.distance, this.warmup);
   }
 }
 
-// Firebase stores plain objects, not class objects. A timed set saves seconds instead of reps.
+// Firebase stores plain objects, not class objects. A timed set saves seconds instead of reps,
+// and a distance set saves the km (and the seconds, if a time was written).
 function toPlain(sets) {
-  return sets.map((s) => (s.seconds !== null
+  return sets.map((s) => {
+    let plain;
+    if (s.distance != null) {
+      plain = { exerciseName: s.exerciseName, distance: s.distance, weight: s.weight || 0 };
+      if (s.seconds) plain.seconds = s.seconds;
+    } else {
+      plain = toPlainSet(s);
+    }
+    if (s.warmup) plain.warmup = true;
+    return plain;
+  });
+}
+
+function toPlainSet(s) {
+  return (s.seconds !== null
     ? { exerciseName: s.exerciseName, seconds: s.seconds, weight: s.weight }
-    : { exerciseName: s.exerciseName, reps: s.reps, weight: s.weight }));
+    : { exerciseName: s.exerciseName, reps: s.reps, weight: s.weight });
 }
 
 // And back from Firebase to a WorkoutSet
 export function fromPlain(s) {
-  return new WorkoutSet(s.exerciseName, s.reps ?? null, s.weight ?? 0, s.seconds ?? null);
+  return new WorkoutSet(s.exerciseName, s.reps ?? null, s.weight ?? 0, s.seconds ?? null, s.distance ?? null, Boolean(s.warmup));
 }
 
 export class Workout {

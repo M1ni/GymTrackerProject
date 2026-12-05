@@ -5,11 +5,13 @@ import { Workout, fromPlain } from "./workout.js";
 
 // The best set of an exercise. sets can be in any order, each with its date.
 // Usually it is the heaviest weight. For exercises done without weights it is the
-// most reps, and for timed ones (like a plank) the longest time.
+// most reps, for timed ones (like a plank) the longest time, and for runs the longest distance.
 // Returns e.g. { weight: 110, date: "2026-11-09" }, with the first date it was done.
 export function bestOf(sets) {
   let field = "weight";
-  if (sets.some((s) => s.seconds != null)) {
+  if (sets.some((s) => s.distance != null)) {
+    field = "distance";
+  } else if (sets.some((s) => s.seconds != null)) {
     field = "seconds";
   } else if (sets.every((s) => !s.weight)) {
     field = "reps";
@@ -20,9 +22,9 @@ export function bestOf(sets) {
   return { [field]: top, date };
 }
 
-// What a best is measured in: "weight", "reps" or "seconds"
+// What a best is measured in: "weight", "reps", "seconds" or "distance"
 export function bestField(best) {
-  return ["seconds", "reps", "weight"].find((field) => best[field] != null);
+  return ["distance", "seconds", "reps", "weight"].find((field) => best[field] != null);
 }
 
 export class WorkoutHistory {
@@ -67,12 +69,13 @@ export class WorkoutHistory {
   }
 
   // All the sets done for one exercise, with the date of each, newest first.
+  // Warm-up sets are left out: bests, progress and advice are about the real (work) sets.
   setsFor(exerciseName) {
     const result = [];
     this.workouts.forEach((workout) => {
       workout.sets.forEach((set) => {
-        if (set.exerciseName === exerciseName) {
-          result.push({ date: workout.date, reps: set.reps, weight: set.weight, seconds: set.seconds });
+        if (set.exerciseName === exerciseName && !set.warmup) {
+          result.push({ date: workout.date, reps: set.reps, weight: set.weight, seconds: set.seconds, distance: set.distance ?? null });
         }
       });
     });
@@ -94,7 +97,7 @@ export class WorkoutHistory {
   }
 
   // F6: the best set for each exercise (see bestOf), with the date it was first done.
-  // Heaviest weights first, then the most reps, then the longest times.
+  // Heaviest weights first, then the most reps, then the longest times, then the longest distances.
   getPersonalBests() {
     const byExercise = new Map();
     this.workouts.forEach((workout) => {
@@ -106,7 +109,7 @@ export class WorkoutHistory {
       });
     });
     const bests = [...byExercise].map(([exerciseName, sets]) => ({ exerciseName, ...bestOf(sets) }));
-    const order = ["weight", "reps", "seconds"];
+    const order = ["weight", "reps", "seconds", "distance"];
     return bests.sort((a, b) => {
       const fieldA = bestField(a);
       const fieldB = bestField(b);

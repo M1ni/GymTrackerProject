@@ -7,9 +7,10 @@ import { tidyName } from "./exercise.js";
 export const MAX_SETS = 10;
 export const MAX_ITEMS = 15; // exercises in one saved workout
 
-// What to aim for, e.g. "3 × 10", or "3 × 45 seconds" for a timed exercise like a plank
+// What to aim for, e.g. "3 × 10", "3 × 45 seconds" for a timed exercise like a plank,
+// or "1 × 5 km" for a run
 export function targetText(sets, amount, kind) {
-  return `${sets} × ${amount}${kind === "timed" ? " seconds" : ""}`;
+  return `${sets} × ${amount}${{ timed: " seconds", distance: " km" }[kind] || ""}`;
 }
 
 export class SavedWorkout {
