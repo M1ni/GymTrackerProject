@@ -4,7 +4,7 @@
 // If the network is slow (3 seconds) or gone, the copy saved here is used instead.
 // Firebase's own files have their version in the address, so once saved they are used from here.
 // Other requests to other sites (Firebase's servers, fonts) are left alone.
-const CACHE = "gymtrack-v2";
+const CACHE = "gymtrack-v3";
 
 // The files the app needs to open. Keep this in step with the html and js files
 // (tests/unit.test.mjs checks it).
@@ -27,6 +27,7 @@ const FILES = [
   "js/chart.js",
   "js/coach.js",
   "js/database.js",
+  "js/demo.js",
   "js/exercise.js",
   "js/exercises-page.js",
   "js/firebase-config.js",

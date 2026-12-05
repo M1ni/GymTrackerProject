@@ -822,6 +822,16 @@ tbody tr {
   margin-top: 12px;
 }
 
+.demo-note {
+  margin: 14px 0 0;
+  font-size: 13px;
+}
+
+.demo-note .text-button {
+  font-size: 13px;
+  text-align: left;
+}
+
 /* Your plan for the day, on the Log page */
 .plan-note {
   margin-bottom: 8px;

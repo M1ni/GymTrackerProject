@@ -15,6 +15,7 @@ import { weekStreak, agoText } from "./activity.js";
 import { suggestion } from "./coach.js";
 import { openSession, sessionClock } from "./session.js";
 import { recapToday } from "./recap.js";
+import { addDemoData } from "./demo.js";
 
 const MAX_REPS = 100;
 const MAX_SECONDS = 3600;
@@ -364,6 +365,23 @@ addCommonButton.addEventListener("click", async () => {
     showNotice("Could not add the exercises. Check your internet connection and try again.");
   }
   addCommonButton.disabled = false;
+});
+
+// An empty account can be filled with sample workouts, to look around or to show GymTrack
+document.getElementById("add-demo").addEventListener("click", async (event) => {
+  if (!uid) {
+    showNotice("Preview mode: Firebase is not set up yet, so nothing is saved.");
+    return;
+  }
+  if (!confirm("Fill this account with 12 weeks of sample workouts, body weight and a plan? Use it for an account made for trying GymTrack: the samples are saved like real workouts.")) return;
+  event.target.disabled = true;
+  try {
+    await addDemoData(uid, today(), exercises);
+    window.location.reload();
+  } catch (error) {
+    event.target.disabled = false;
+    showNotice("Could not add the sample workouts. Check your internet connection and try again.");
+  }
 });
 
 // ---------- The side panels: last time and best ----------
