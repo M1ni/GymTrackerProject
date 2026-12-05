@@ -8,11 +8,17 @@ import { TrainingPlan } from "./plans.js";
 import { SavedWorkout } from "./saved-workout.js";
 import { hasHowTo } from "./library.js";
 import { openHowTo } from "./howto.js";
+import { openSheet, openImport, savedSummary } from "./notes-dialog.js";
 import { drawBarbell, platesText, MAX_WEIGHT } from "./plates.js";
-import { kg, dayDate, heaviest, volume, describeSets, groupByExercise, escapeHtml, setText, bestText, bestFigure, weekStart } from "./format.js";
+import { kg, dayDate, dayName, addDays, heaviest, volume, describeSets, groupByExercise, escapeHtml, setText, bestText, bestFigure, weekStart, parseTime, paceText } from "./format.js";
+import { weekStreak, agoText } from "./activity.js";
+import { suggestion } from "./coach.js";
+import { openSession, sessionClock } from "./session.js";
+import { recapToday } from "./recap.js";
 
 const MAX_REPS = 100;
 const MAX_SECONDS = 3600;
+const MAX_KM = 300;
 
 const form = document.getElementById("workout-form");
 const exerciseSelect = document.getElementById("workout-exercise");
@@ -47,6 +53,15 @@ const sidePanels = document.getElementById("side-panels");
 const savedCard = document.getElementById("saved-today");
 const savedSelect = document.getElementById("saved-select");
 const savedItems = document.getElementById("saved-items");
+const hero = {
+  date: document.getElementById("hero-date"),
+  title: document.getElementById("hero-title"),
+  note: document.getElementById("hero-note"),
+  start: document.getElementById("hero-start"),
+  progress: document.getElementById("hero-progress"),
+  week: document.getElementById("hero-week"),
+  stats: document.getElementById("hero-stats")
+};
 
 let uid = null;
 let exercises = []; // this user's exercises, A to Z
@@ -61,7 +76,7 @@ function today() {
 }
 dateInput.value = today();
 
-// The chosen exercise, and its kind: "weights", "bodyweight" or "timed"
+// The chosen exercise, and its kind: "weights", "bodyweight", "timed" or "distance"
 function chosenExercise() {
   return exercises.find((e) => e.name === exerciseSelect.value);
 }
@@ -98,6 +113,31 @@ function exerciseChanged() {
   updateColumns();
   updateSidePanels();
   updateHowTo();
+  updateCoachTip();
+}
+
+// ---------- What to try today (see coach.js) ----------
+
+// The plan's target for an exercise today, e.g. "3 × 8–12", or "" if the plan does not have it
+function targetFor(name) {
+  const lists = [shownDay ? shownDay.exercises : []];
+  const saved = savedWorkouts.find((w) => w.id === savedSelect.value);
+  if (saved) lists.push(saved.items.map((item) => [item.name, item.target]));
+  const found = lists.flat().find(([n]) => n.toLowerCase() === name.toLowerCase());
+  return found ? found[1] : "";
+}
+
+function coachFor(name) {
+  const exercise = exercises.find((e) => e.name === name);
+  if (!exercise) return null;
+  return suggestion(history.setsFor(exercise.name), exercise.kind, targetFor(exercise.name), dateInput.value || today());
+}
+
+function updateCoachTip() {
+  const tip = document.getElementById("coach-tip");
+  const advice = uid ? coachFor(exerciseSelect.value) : null;
+  tip.hidden = !advice;
+  if (advice) tip.textContent = advice.text;
 }
 
 // "How to" shows the animation and steps for the chosen exercise, if the library has it
@@ -123,11 +163,16 @@ exerciseSelect.addEventListener("change", () => {
 
 // The table changes with the kind of exercise: timed ones (like a plank) count seconds,
 // bodyweight ones only need a weight if you add some, and only weights show the plates.
+// Distance ones (like a run) use the same two boxes for the km and the time, and show the pace.
 function updateColumns() {
   const kind = chosenKind();
-  weightHead.textContent = kind === "weights" ? "Weight (kg)" : "Extra kg";
-  amountHead.textContent = kind === "timed" ? "Seconds" : "Reps";
-  platesHead.textContent = kind === "weights" ? "Plates" : "";
+  const heads = {
+    weights: ["Weight (kg)", "Reps", "Plates"],
+    bodyweight: ["Extra kg", "Reps", ""],
+    timed: ["Extra kg", "Seconds", ""],
+    distance: ["Distance (km)", "Time (mm:ss)", "Pace"]
+  }[kind] || ["Weight (kg)", "Reps", "Plates"];
+  [weightHead.textContent, amountHead.textContent, platesHead.textContent] = heads;
   setsBody.querySelectorAll("tr").forEach((row, i) => {
     labelRow(row, i + 1);
     updateRow(row);
@@ -140,6 +185,20 @@ function labelRow(row, number) {
   const kind = chosenKind();
   const weight = row.querySelector(".weight");
   const amount = row.querySelector(".reps");
+  if (kind === "distance") {
+    // A time like 27:30 does not fit in a number box
+    weight.setAttribute("aria-label", `Distance in km for set ${number}`);
+    weight.placeholder = "5";
+    weight.max = MAX_KM;
+    if (amount.type !== "text") amount.type = "text";
+    amount.setAttribute("aria-label", `Time for set ${number}, minutes:seconds`);
+    amount.placeholder = "27:30";
+    amount.removeAttribute("max");
+    return;
+  }
+  if (amount.type !== "number") amount.type = "number";
+  amount.placeholder = "";
+  weight.max = MAX_WEIGHT;
   weight.setAttribute("aria-label", `${kind === "weights" ? "Weight in kg" : "Extra kg"} for set ${number}`);
   weight.placeholder = kind === "weights" ? "" : "0";
   amount.setAttribute("aria-label", `${kind === "timed" ? "Seconds" : "Reps"} for set ${number}`);
@@ -149,6 +208,12 @@ function labelRow(row, number) {
 // Redraws the plates for one row of the table.
 function updateRow(row) {
   const weight = Number(row.querySelector(".weight").value);
+  if (chosenKind() === "distance") {
+    // The pace, e.g. 5 km in 27:30 -> 5:30 /km
+    row.querySelector(".plates").innerHTML = "";
+    row.querySelector(".plates-text").textContent = paceText(weight, parseTime(row.querySelector(".reps").value));
+    return;
+  }
   const showPlates = chosenKind() === "weights";
   row.querySelector(".plates").innerHTML = showPlates ? drawBarbell(weight) : "";
   row.querySelector(".plates-text").textContent = showPlates && weight ? platesText(weight) : "";
@@ -158,6 +223,13 @@ function updateRow(row) {
 function updateSummary() {
   const rows = setsBody.querySelectorAll("tr");
   let total = 0;
+  if (chosenKind() === "distance") {
+    rows.forEach((row) => {
+      total = total + Number(row.querySelector(".weight").value || 0);
+    });
+    summary.textContent = `${rows.length} ${rows.length === 1 ? "set" : "sets"} · ${Math.round(total * 100) / 100} km`;
+    return;
+  }
   rows.forEach((row) => {
     total = total + Number(row.querySelector(".reps").value || 0);
   });
@@ -359,6 +431,8 @@ function fillPickList(list, exercisesToDo, date) {
 function updatePlanCard() {
   showPlanDay();
   updateSavedCard();
+  updateHero();
+  updateCoachTip();
 }
 
 // My workouts: pick a saved workout, then tap its exercises like the plan's
@@ -376,6 +450,43 @@ function updateSavedCard() {
 
 savedSelect.addEventListener("change", updateSavedCard);
 
+// ---------- Notes: a sheet to fill in on your phone, and reading it back ----------
+
+// The plan's day (or the saved workout) as a sheet for the phone's Notes app
+document.getElementById("plan-sheet").addEventListener("click", () => {
+  if (!shownDay) return;
+  openSheet(`Day ${shownDay.number} · ${shownDay.title}`,
+    shownDay.exercises.map(([name, target]) => ({ name, target })), exercises, dateInput.value || today());
+});
+
+document.getElementById("saved-sheet").addEventListener("click", () => {
+  const workout = savedWorkouts.find((w) => w.id === savedSelect.value);
+  if (workout) openSheet(workout.name, workout.items, exercises, dateInput.value || today());
+});
+
+// A filled-in sheet (pasted, or from a screenshot): each exercise is saved like "Save workout" does
+document.getElementById("import-notes").addEventListener("click", () => {
+  if (!uid) {
+    showNotice("Preview mode: Firebase is not set up yet, so nothing is saved.");
+    return;
+  }
+  openImport(exercises, async (date, found) => {
+    const summary = savedSummary(found);
+    for (const { sets } of found) {
+      const workout = new Workout(null, date, [...sets]); // a copy: the day's list grows as more are added
+      await workout.save(uid);
+      history.add(workout);
+    }
+    dateInput.value = date;
+    showNotice(`Imported ${summary} from your notes.`, "good");
+    updateToday();
+    updateSidePanels();
+    updatePlanCard();
+  });
+});
+
+let shownDay = null; // the plan's day shown in the card (for its notes sheet)
+
 function showPlanDay() {
   planCard.hidden = !plan;
   if (!plan) {
@@ -392,13 +503,25 @@ function showPlanDay() {
     planNote.textContent = `Next: ${dayDate(day.date)}, Day ${day.number} · ${day.title}. Training anyway? Tap an exercise.`;
   }
 
+  // For today, the Today card at the top already says which day it is and how the week goes,
+  // so the card's own title and week line are only kept for screen readers
+  const isToday = date === today();
+  const heading = document.getElementById("plan-heading");
+  heading.hidden = !isToday;
+  heading.textContent = plan.dayOn(date) ? "Today's exercises" : "Next workout";
+  planTitle.classList.toggle("visually-hidden", isToday);
+  planWeek.classList.toggle("visually-hidden", weekStart(date) === weekStart(today()));
+
   // A tick on the exercises already logged that day
+  shownDay = day;
   fillPickList(planList, day.exercises, date);
 
   // Workouts this week, out of the plan's days per week
   const monday = weekStart(date);
   const count = history.workouts.filter((w) => weekStart(w.date) === monday).length;
-  planWeek.textContent = `This week: ${count} of ${plan.daysPerWeek} workouts`;
+  planWeek.textContent = plan.every
+    ? `${plan.howOften()}: one workout, then rest. This week: ${count} ${count === 1 ? "workout" : "workouts"}.`
+    : `This week: ${count} of ${plan.daysPerWeek} workouts`;
 }
 
 // Picks an exercise from the plan (or a saved workout) and fills in its sets: "3 × 10" makes 3 rows of 10 reps,
@@ -428,6 +551,15 @@ async function pickFromPlan(name, target) {
 
   resetSets();
   const first = setsBody.firstElementChild;
+  if (exercise.kind === "distance") {
+    // "1 × 5 km": the km go in the first box, and you write the time
+    first.querySelector(".weight").value = amount;
+    for (let i = 1; i < count; i++) addSet();
+    setsBody.querySelectorAll("tr").forEach(updateRow);
+    updateSummary();
+    first.querySelector(amount ? ".reps" : ".weight").focus();
+    return;
+  }
   first.querySelector(".weight").value = lastWeight ? kg(lastWeight) : "";
   first.querySelector(".reps").value = amount;
   for (let i = 1; i < count; i++) {
@@ -439,10 +571,183 @@ async function pickFromPlan(name, target) {
   first.querySelector(needsWeight ? ".weight" : ".reps").focus();
 }
 
+// ---------- Today: what to do, and how the week is going ----------
+
+const plural = (count, word) => `${count} ${count === 1 ? word : word + "s"}`;
+let heroAction = null; // what the big button does now
+
+function doneToday(name) {
+  const workout = history.onDate(today());
+  return Boolean(workout && workout.sets.some((s) => s.exerciseName.toLowerCase() === name.toLowerCase()));
+}
+
+function updateHero() {
+  const now = today();
+  const long = new Date(now + "T12:00:00");
+  hero.date.textContent = `${dayName(now)} ${long.getDate()} ${long.toLocaleString("en-GB", { month: "long" })}`;
+  const logged = history.onDate(now);
+  const loggedNames = logged ? new Set(logged.sets.map((s) => s.exerciseName.toLowerCase())).size : 0;
+  const planDay = plan ? plan.dayOn(now) : null;
+  hero.progress.hidden = true;
+  hero.start.hidden = false;
+  hero.start.className = "";
+
+  if (planDay) {
+    // A training day: how far along you are, and the next exercise to do
+    const total = planDay.exercises.length;
+    const next = planDay.exercises.find(([name]) => !doneToday(name));
+    const done = total - planDay.exercises.filter(([name]) => !doneToday(name)).length;
+    hero.title.textContent = `Day ${planDay.number} · ${planDay.title}`;
+    hero.progress.hidden = done === 0;
+    hero.progress.setAttribute("aria-valuemax", total);
+    hero.progress.setAttribute("aria-valuenow", done);
+    hero.progress.firstElementChild.style.width = `${Math.round((done / total) * 100)}%`;
+    if (!next) {
+      hero.note.textContent = `All ${plural(total, "exercise")} done. Great work, rest well!`;
+      hero.start.hidden = true;
+    } else if (done === 0) {
+      hero.note.textContent = `${plural(total, "exercise")} today: ${planDay.exercises.map(([name]) => name).join(", ")}.`;
+      hero.start.textContent = "Start workout";
+    } else {
+      hero.note.textContent = `${done} of ${plural(total, "exercise")} done. Next: ${next[0]}.`;
+      hero.start.textContent = "Continue workout";
+    }
+    heroAction = () => startSession(`Day ${planDay.number} · ${planDay.title}`, planDay.exercises);
+  } else if (plan) {
+    // A rest day in the plan
+    const nextDay = plan.nextDay(now);
+    hero.title.textContent = loggedNames ? "Rest day, but you trained" : "Rest day";
+    hero.note.textContent = nextDay
+      ? `Recovery is when you get stronger. Next: ${dayDate(nextDay.date)}, Day ${nextDay.number} · ${nextDay.title}.`
+      : "Recovery is when you get stronger.";
+    hero.start.textContent = "Train anyway";
+    hero.start.className = "secondary";
+    hero.start.hidden = exercises.length === 0;
+    heroAction = () => startSession("Extra workout", []);
+  } else {
+    // No plan: just log what you do
+    hero.title.textContent = loggedNames ? "Training today" : "Ready to train?";
+    hero.note.textContent = loggedNames
+      ? `${plural(loggedNames, "exercise")} and ${plural(logged.sets.length, "set")} so far.`
+      : "Pick an exercise and add your sets. Or choose a plan, and GymTrack tells you what to do each day.";
+    hero.start.textContent = loggedNames ? "Keep training" : "Start a workout";
+    hero.start.hidden = exercises.length === 0;
+    heroAction = () => startSession("Workout", []);
+  }
+
+  // A workout already going today (workout mode was closed, or the page reloaded): pick it up again
+  const clock = uid ? sessionClock(uid, now) : null;
+  if (clock) {
+    hero.start.hidden = false;
+    hero.start.className = "";
+    hero.start.textContent = `Resume workout · ${clock}`;
+    heroAction = () => startSession("Workout", []);
+  }
+
+  // This week, Monday to Sunday: the days you trained, and the days the plan has
+  const monday = weekStart(now);
+  hero.week.innerHTML = Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(monday, i);
+    const trained = Boolean(history.onDate(date));
+    const planned = Boolean(plan && plan.dayOn(date));
+    const classes = [trained && "trained", planned && "planned", date === now && "today", date < now && "past"].filter(Boolean).join(" ");
+    const state = trained ? "trained" : planned ? (date < now ? "planned, missed" : "planned") : "rest";
+    return `<li class="${classes}" title="${dayDate(date)}: ${state}"><span aria-hidden="true">${dayName(date)[0]}</span><b aria-hidden="true">${Number(date.slice(8))}</b><span class="visually-hidden">${dayDate(date)}: ${state}</span></li>`;
+  }).join("");
+
+  // The numbers: this week, weeks in a row, and the last workout
+  const dates = history.workouts.map((w) => w.date).filter((date) => date <= now);
+  const count = dates.filter((date) => date >= monday).length;
+  const lastDate = dates.sort().at(-1);
+  const streak = weekStreak(dates, now);
+  hero.stats.innerHTML = `
+    <div><dt>This week</dt><dd>${plan && !plan.every ? `${count} of ${plan.daysPerWeek}` : plural(count, "workout")}</dd></div>
+    <div><dt>Streak</dt><dd>${streak ? plural(streak, "week") : "—"}</dd></div>
+    <div><dt>Last workout</dt><dd>${lastDate ? agoText(lastDate, now) : "None yet"}</dd></div>`;
+  updateRecap();
+}
+
+// Workout mode (session.js): one exercise at a time, set by set, with a rest timer
+function startSession(title, list) {
+  if (!uid) {
+    showNotice("Preview mode: Firebase is not set up yet, so nothing is saved.");
+    return;
+  }
+  openSession({
+    uid,
+    history,
+    exercises,
+    async addExercise(name, kind) {
+      const exercise = await Exercise.add(uid, name, kind);
+      addToList(exercise);
+      fillExerciseList(exerciseSelect.value);
+      return exercise;
+    },
+    onChange() {
+      updateSidePanels();
+      updateToday();
+      updatePlanCard();
+    }
+  }, title, list.map(([name, target]) => ({ name, target })), today());
+}
+
+document.getElementById("saved-start").addEventListener("click", () => {
+  const workout = savedWorkouts.find((w) => w.id === savedSelect.value);
+  if (workout) startSession(workout.name, workout.items.map((item) => [item.name, item.target]));
+});
+
+// ---------- Last week (or month) in review ----------
+
+function updateRecap() {
+  const card = document.getElementById("recap");
+  const recap = uid ? recapToday(history, today()) : null;
+  let hidden = "";
+  try {
+    hidden = localStorage.getItem("gymtrack-recap-hidden") || "";
+  } catch (error) {
+    // no storage: the card just shows
+  }
+  card.hidden = !recap || hidden === `${recap.start}:${recap.end}`;
+  if (card.hidden) return;
+  const change = (now, before) => {
+    if (!before) return "";
+    const diff = before ? Math.round(((now - before) / before) * 100) : 0;
+    if (!diff) return '<span class="change same">same as before</span>';
+    return `<span class="change ${diff > 0 ? "up" : "down"}">${diff > 0 ? "▲" : "▼"} ${Math.abs(diff)}%</span>`;
+  };
+  const { now, before } = recap;
+  document.getElementById("recap-title").textContent = recap.label;
+  document.getElementById("recap-numbers").innerHTML = `
+    <div><dt>Workouts</dt><dd>${now.workouts} ${change(now.workouts, before && before.workouts)}</dd></div>
+    <div><dt>Sets</dt><dd>${now.sets} ${change(now.sets, before && before.sets)}</dd></div>
+    <div><dt>Lifted</dt><dd>${now.kg.toLocaleString("en-GB")} kg ${change(now.kg, before && before.kg)}</dd></div>`;
+  document.getElementById("recap-bests").innerHTML = recap.bests.length
+    ? `🏆 ${recap.bests.length === 1 ? "A new best" : `${recap.bests.length} new bests`}: ${recap.bests.map((b) => `${escapeHtml(b.name)} ${escapeHtml(b.text)}`).join(", ")}`
+    : before ? "No new bests this time. Keep going, they come in waves." : "";
+  document.getElementById("recap-close").onclick = () => {
+    try {
+      localStorage.setItem("gymtrack-recap-hidden", `${recap.start}:${recap.end}`);
+    } catch (error) {
+      // no storage
+    }
+    card.hidden = true;
+  };
+}
+
+hero.start.addEventListener("click", async () => {
+  if (!heroAction) return;
+  if (dateInput.value !== today()) {
+    dateInput.value = today();
+    dateInput.dispatchEvent(new Event("change"));
+  }
+  await heroAction();
+});
+
 // ---------- Today so far ----------
 
 // Shows everything logged on the chosen date, so you can see the whole session.
 function updateToday() {
+  updateHero();
   const date = dateInput.value;
   const workout = date ? history.onDate(date) : undefined;
   todayTitle.textContent = !date || date === today() ? "Today so far" : `Workout on ${dayDate(date)}`;
@@ -527,8 +832,13 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
-  // Stop typing mistakes such as 9085 kg or 600 reps from being saved
   const kind = chosenKind();
+  if (kind === "distance") {
+    await saveDistance();
+    return;
+  }
+
+  // Stop typing mistakes such as 9085 kg or 600 reps from being saved
   const maxAmount = kind === "timed" ? MAX_SECONDS : MAX_REPS;
   const rows = [...setsBody.querySelectorAll("tr")];
   const tooBig = rows.some((row) =>
@@ -558,6 +868,38 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
+  await saveSets(name, sets);
+});
+
+// A run, a ride or a row: the km, and the time if one was written (e.g. 27:30)
+async function saveDistance() {
+  const name = exerciseSelect.value;
+  const sets = [];
+  let problem = "";
+  [...setsBody.querySelectorAll("tr")].forEach((row, i) => {
+    const distanceText = row.querySelector(".weight").value;
+    const timeText = row.querySelector(".reps").value.trim();
+    if (distanceText === "" && timeText === "") return; // an empty row is left out
+    const distance = Number(distanceText);
+    const seconds = timeText ? parseTime(timeText) : null;
+    if (!(distance > 0) || distance > MAX_KM) {
+      problem = problem || `Set ${i + 1}: the distance must be more than 0 and at most ${MAX_KM} km.`;
+    } else if (timeText && !seconds) {
+      problem = problem || `Set ${i + 1}: write the time as minutes:seconds, e.g. 27:30 (or 1:05:00).`;
+    } else {
+      sets.push(new WorkoutSet(name, null, 0, seconds, distance));
+    }
+  });
+  if (!problem && sets.length === 0) problem = "Fill in the distance (and the time, if you like) for at least one set.";
+  if (problem) {
+    showNotice(problem);
+    return;
+  }
+  await saveSets(name, sets);
+}
+
+// Saves the sets of one exercise, and says if they beat your best
+async function saveSets(name, sets) {
   // The sets before this workout, to see if it is a new personal best
   const before = history.setsFor(name);
 
@@ -575,7 +917,7 @@ form.addEventListener("submit", async (event) => {
     showNotice("Could not save the workout. Check your internet connection and try again.");
   }
   saveButton.disabled = false;
-});
+}
 
 // ---------- Start ----------
 
@@ -598,6 +940,9 @@ whenLoggedIn(async (user, again) => {
     // Hide the sample data in the page, and say what happened
     planCard.hidden = true;
     savedCard.hidden = true;
+    hero.title.textContent = "Log a workout";
+    hero.note.textContent = "";
+    [hero.start, hero.progress, hero.week, hero.stats].forEach((part) => { part.hidden = true; });
     todayCard.hidden = true;
     sidePanels.hidden = true;
     exerciseSelect.innerHTML = '<option value="">Could not load your exercises</option>';

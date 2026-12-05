@@ -2,11 +2,25 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    // The theme picked with the theme button (see js/theme.js), set before the page is drawn
+    try { var theme = localStorage.getItem("gymtrack-theme"); if (theme) document.documentElement.dataset.theme = theme; } catch (e) {}
+  </script>
   <title>Log a workout - GymTrack</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#f4f3f1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="GymTrack">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="css/style.css">
   <!-- Every script this page uses, so the browser loads them all at once (see tests/unit.test.mjs) -->
   <link rel="modulepreload" href="js/log.js">
@@ -16,6 +30,8 @@
   <link rel="modulepreload" href="js/firebase-config.js">
   <link rel="modulepreload" href="js/database.js">
   <link rel="modulepreload" href="js/plates.js">
+  <link rel="modulepreload" href="js/theme.js">
+  <link rel="modulepreload" href="js/pwa.js">
   <link rel="modulepreload" href="js/exercise.js">
   <link rel="modulepreload" href="js/workout.js">
   <link rel="modulepreload" href="js/history.js">
@@ -24,6 +40,13 @@
   <link rel="modulepreload" href="js/saved-workout.js">
   <link rel="modulepreload" href="js/library.js">
   <link rel="modulepreload" href="js/howto.js">
+  <link rel="modulepreload" href="js/notes-dialog.js">
+  <link rel="modulepreload" href="js/notes.js">
+  <link rel="modulepreload" href="js/activity.js">
+  <link rel="modulepreload" href="js/coach.js">
+  <link rel="modulepreload" href="js/session.js">
+  <link rel="modulepreload" href="js/share-image.js">
+  <link rel="modulepreload" href="js/recap.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore-lite.js">
@@ -31,7 +54,7 @@
 <body>
   <div class="app">
     <aside class="sidebar">
-      <a href="log.html" class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="13" width="26" height="2" rx="1" fill="#141414"/><rect x="6" y="5" width="4" height="18" rx="1" fill="#1d5fbf"/><rect x="18" y="5" width="4" height="18" rx="1" fill="#1d5fbf"/><rect x="3" y="9" width="2.5" height="10" rx="1" fill="#c4242a"/><rect x="22.5" y="9" width="2.5" height="10" rx="1" fill="#c4242a"/></svg>GymTrack</a>
+      <a href="log.html" class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="13" width="26" height="2" rx="1" fill="currentColor"/><rect x="6" y="5" width="4" height="18" rx="1" fill="#1d5fbf"/><rect x="18" y="5" width="4" height="18" rx="1" fill="#1d5fbf"/><rect x="3" y="9" width="2.5" height="10" rx="1" fill="#c4242a"/><rect x="22.5" y="9" width="2.5" height="10" rx="1" fill="#c4242a"/></svg>GymTrack</a>
       <nav class="menu" aria-label="Main menu">
         <a href="log.html" class="active" aria-current="page"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><span class="long">Log workout</span><span class="short">Log</span></a>
         <a href="history.html"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></svg>History</a>
@@ -41,33 +64,76 @@
       </nav>
       <div class="account">
         <span id="user-email">Not logged in</span>
+        <button type="button" class="text-button theme-button" data-theme-button><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor" stroke="none"/></svg>Theme: <span class="theme-name">Auto</span></button>
         <button id="logout-button" class="text-button">Log out</button>
       </div>
     </aside>
 
     <div>
       <header class="phone-bar">
-        <a href="log.html" class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="13" width="26" height="2" rx="1" fill="#141414"/><rect x="6" y="5" width="4" height="18" rx="1" fill="#1d5fbf"/><rect x="18" y="5" width="4" height="18" rx="1" fill="#1d5fbf"/><rect x="3" y="9" width="2.5" height="10" rx="1" fill="#c4242a"/><rect x="22.5" y="9" width="2.5" height="10" rx="1" fill="#c4242a"/></svg>GymTrack</a>
-        <button id="logout-button-phone" class="text-button">Log out</button>
+        <a href="log.html" class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="13" width="26" height="2" rx="1" fill="currentColor"/><rect x="6" y="5" width="4" height="18" rx="1" fill="#1d5fbf"/><rect x="18" y="5" width="4" height="18" rx="1" fill="#1d5fbf"/><rect x="3" y="9" width="2.5" height="10" rx="1" fill="#c4242a"/><rect x="22.5" y="9" width="2.5" height="10" rx="1" fill="#c4242a"/></svg>GymTrack</a>
+        <div class="phone-actions">
+          <button type="button" class="text-button theme-button" data-theme-button><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor" stroke="none"/></svg><span class="theme-name">Auto</span></button>
+          <button id="logout-button-phone" class="text-button">Log out</button>
+        </div>
       </header>
 
       <main class="content">
         <p id="notice" class="notice" hidden></p>
 
-        <div class="title-row">
-          <div>
-            <h1>Log a workout</h1>
-            <p id="subtitle">Pick an exercise, then add each set as you finish it.</p>
+        <!-- Today: what to do, and how the week is going. Sample data until the real data is loaded. -->
+        <section class="card today-hero" id="today-hero">
+          <div class="hero-head">
+            <div class="hero-text">
+              <p id="hero-date" class="hero-date">Friday 13 November</p>
+              <h1 id="hero-title">Day 1 · Push</h1>
+              <p id="hero-note" class="muted">1 of 3 exercises done. Next: Shoulder press.</p>
+            </div>
+            <div class="hero-actions">
+              <button type="button" id="hero-start">Next: Shoulder press</button>
+              <button type="button" id="import-notes" class="secondary">Import from notes</button>
+            </div>
           </div>
-        </div>
+          <div id="hero-progress" class="hero-progress" role="progressbar" aria-label="Exercises done today" aria-valuemin="0" aria-valuemax="3" aria-valuenow="1"><span style="width:33%"></span></div>
+          <div class="hero-foot">
+            <ol id="hero-week" class="hero-week" aria-label="This week">
+              <li class="trained"><span>M</span><b>9</b></li>
+              <li><span>T</span><b>10</b></li>
+              <li class="trained"><span>W</span><b>11</b></li>
+              <li><span>T</span><b>12</b></li>
+              <li class="today planned"><span>F</span><b>13</b></li>
+              <li><span>S</span><b>14</b></li>
+              <li><span>S</span><b>15</b></li>
+            </ol>
+            <dl id="hero-stats" class="hero-stats">
+              <div><dt>This week</dt><dd>2 of 3</dd></div>
+              <div><dt>Streak</dt><dd>3 weeks</dd></div>
+              <div><dt>Last workout</dt><dd>2 days ago</dd></div>
+            </dl>
+          </div>
+        </section>
 
         <!-- Sample data so the design can be seen. Replaced by the real data in weeks 4 and 5. -->
+        <section class="card recap" id="recap" hidden>
+          <div class="card-head">
+            <h2 id="recap-title">Last week in review</h2>
+            <button type="button" id="recap-close" class="text-button icon-button" aria-label="Hide this until next time" title="Hide">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+            </button>
+          </div>
+          <dl id="recap-numbers" class="recap-numbers"></dl>
+          <p id="recap-bests" class="recap-bests"></p>
+        </section>
+
         <div class="split">
           <div class="stack log-main">
             <section class="card" id="plan-today">
               <div class="card-head">
-                <h2 id="plan-title">Today: Day 1 · Push</h2>
-                <a href="plan.html">Your plan</a>
+                <h2><span id="plan-heading" aria-hidden="true" hidden>Today's exercises</span><span id="plan-title">Today: Day 1 · Push</span></h2>
+                <span class="card-links">
+                  <button type="button" id="plan-sheet" class="text-button">Notes sheet</button>
+                  <a href="plan.html">Your plan</a>
+                </span>
               </div>
               <p id="plan-note" class="muted plan-note">Tap an exercise to fill in its sets.</p>
               <ul id="plan-list" class="mini-list plan-list">
@@ -81,7 +147,11 @@
             <section class="card" id="saved-today" hidden>
               <div class="card-head">
                 <h2>My workouts</h2>
-                <a href="plan.html#my-workouts">Edit</a>
+                <span class="card-links">
+                  <button type="button" id="saved-start" class="text-button">Start</button>
+                  <button type="button" id="saved-sheet" class="text-button">Notes sheet</button>
+                  <a href="plan.html#my-workouts">Edit</a>
+                </span>
               </div>
               <label class="saved-pick">Workout
                 <select id="saved-select"></select>
@@ -127,10 +197,13 @@
                   <option value="weights">With weights</option>
                   <option value="bodyweight">Bodyweight</option>
                   <option value="timed">Timed (seconds)</option>
+                  <option value="distance">Distance (km and time)</option>
                 </select>
                 <button type="button" id="new-exercise-add">Add</button>
                 <button type="button" id="new-exercise-cancel" class="secondary">Cancel</button>
               </div>
+
+              <p id="coach-tip" class="coach-tip" hidden></p>
 
               <table class="sets">
                 <thead>
@@ -204,6 +277,8 @@
       </main>
     </div>
   </div>
+
+  <div id="session" class="session" role="dialog" aria-modal="true" aria-label="Workout mode" hidden></div>
 
   <script type="module" src="js/log.js"></script>
 </body>
