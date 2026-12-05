@@ -58,7 +58,7 @@ Programmes are in `js/plans.js`:
 
 1. Copy an existing page (for example `bests.html`), with its sidebar, phone bar and bottom tab bar.
 2. Give it its own script, for example `js/my-page.js`, which imports `page.js` and calls `whenLoggedIn`.
-3. Add the page to the menus of every other page.
+3. Add the page to the menus of every other page. There are four tabs (Today, History, Progress, Plan): a new page usually belongs under one of them, like Exercises under Plan.
 4. Add its scripts to its `modulepreload` list, and the page and script to `FILES` in `sw.js`.
 5. Add browser tests for it, and a line for it in the README.
 

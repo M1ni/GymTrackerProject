@@ -1,18 +1,19 @@
 # GymTrack user guide
 
-How to use each part of GymTrack. Everything works the same on a computer and on a phone. On a phone the menu is at the bottom of the screen.
+How to use each part of GymTrack. Everything works the same on a computer and on a phone. The menu has four tabs: **Today**, **History**, **Progress** and **Plan**. On a phone it is at the bottom of the screen.
 
 **Open it:** https://m1ni.github.io/GymTrackerProject/
 
 ## Getting started
 
 1. **Register** with your email and a password of at least 6 characters, or **log in**. *Forgot password?* sends you an email to reset it.
-2. A new account is asked to **pick a plan** (Plan page). You can also skip it and log workouts freely.
-3. On the Log page, **Add the common exercises** fills your list in one click. You can add your own exercises at any time.
-   Just looking around, or showing GymTrack to someone? On a new account, **Fill this account with 12 weeks of sample workouts** adds sample workouts, body weight and a plan. Use an account made for it: the samples are saved like real workouts.
+2. A new account answers two questions: **your goal** (build muscle or get stronger) and **how many days a week** you can train. Tick *I have trained regularly for 6 months or more* for the intermediate plans.
+3. **Your plan is ready:** it shows the plan and today's workout. Tap **Start your first workout**, or **Later**. The plan's exercises are added to your list. You can change the plan on the Plan tab at any time.
+   - **Skip, I will set it up myself** goes straight to Today. There, **Add the common exercises** fills your list in one click.
+   - Just looking around, or showing GymTrack to someone? **Just looking? Fill this account with sample workouts** adds 12 weeks of sample workouts, body weight and a plan. Use an account made for it: the samples are saved like real workouts.
 4. Optional: install GymTrack as an app on your phone ([see below](#gymtrack-as-an-app-on-your-phone)).
 
-## Log page: today's workout
+## Today: today's workout
 
 The page opens on the **Today** card:
 - what today's plan day is (or that it is a rest day, and when the next workout is);
@@ -21,6 +22,13 @@ The page opens on the **Today** card:
 - when you last trained.
 
 On the first days of a week, a **Last week in review** card shows your workouts, sets and weight lifted compared with the week before, and any new bests. On the first days of a month it is **November in review** (or whichever month just ended). Hide it with × until the next one.
+
+Its big button starts workout mode, the main way to train. **More** has the rest:
+- **Start “…”:** one of the workouts you built (My workouts on the Plan tab);
+- **Log sets by hand, or a past workout:** opens the form (see below);
+- **Today's workout as a notes sheet:** today's plan as text for your phone's Notes app, to fill in at the gym;
+- **Import from notes:** reads the filled-in note back, from pasted text or a screenshot;
+- **Change your plan.**
 
 There are two ways to log a workout.
 
@@ -49,21 +57,19 @@ Tap **Start workout** (or **Continue workout**, or **Resume workout** if you lef
 
 Closing workout mode with **⌄** keeps your workout. A reload, or closing the browser, keeps it too.
 
-### The form
+### By hand (and past workouts)
 
-Below the Today card:
-1. Pick an exercise (**+ New** adds one without leaving the page).
-2. Fill in the sets. **+ Add set** adds a row.
-3. Tap **Save workout**.
+Tap **Log sets by hand, or add a past workout** below the Today card. It stays open next time, until you fold it again.
+1. Change the date to log a past workout.
+2. Pick an exercise (**+ New** adds one without leaving the page).
+3. Fill in the sets. **+ Add set** adds a row.
+4. Tap **Save workout**.
 
 **Today's exercises** lists the plan's exercises for today. Tap one to fill in its sets with last time's weight.
 
 The **Today so far** list shows what you have saved today, with *Remove* for mistakes.
 
-Other options:
-- **Notes sheet:** gives today's plan as text for your phone's Notes app, to fill in at the gym.
-- **Import from notes:** reads the filled-in note back, from pasted text or a screenshot.
-- **My workouts:** pick a workout you built on the Plan page.
+**My workouts** lets you pick a workout you built on the Plan tab, and tap its exercises the same way.
 
 ## History page
 
@@ -75,7 +81,9 @@ Other options:
 - Workouts are grouped by week, with the number of workouts and the total weight lifted.
 - **Edit:** fix a weight or reps, or remove a set. **Delete** removes the whole workout (it asks first).
 
-## Exercises page
+## Plan → Exercises
+
+Exercises is a part of the Plan tab: the switch at the top of the page goes between **My plan** and **Exercises**.
 
 - **My exercises:**
   - Add an exercise, and choose its kind: *With weights*, *Bodyweight*, *Timed* (seconds) or *Distance* (cardio).
@@ -87,7 +95,7 @@ Other options:
   - **Add** puts one in your list;
   - each has a **How to** window with a short animation and the steps.
 
-## Bests page (Progress and bests)
+## Progress (progress and bests)
 
 - **Am I getting stronger?** compares the last 4 weeks with the 4 before.
 - **Progress** charts for each exercise:
@@ -98,13 +106,13 @@ Other options:
 - **Heaviest lift** and your personal best for every exercise.
 - **Body weight:** log your weight and see it on a chart (**All weigh-ins** lists them).
 
-## Plan page
+## Plan → My plan
 
 - **My training plan:** pick a goal, level and days per week, then **Show my plan**.
 - **Popular programmes** and **Programmes of famous bodybuilders:**
   - Mike Mentzer, Arnold Schwarzenegger, Ronnie Coleman and Kevin Levrone;
   - each exercise has a **How to**.
-- **Use this plan** makes it your plan: the Log page then shows each day's exercises. **Stop using it** undoes it.
+- **Use this plan** makes it your plan: the Today page then shows each day's exercises. **Stop using it** undoes it.
 - **Reminders:**
   - when a plan is yours, pick a time and download your training days as a calendar file;
   - open it on your phone or computer, and your calendar app reminds you 30 minutes before each workout.

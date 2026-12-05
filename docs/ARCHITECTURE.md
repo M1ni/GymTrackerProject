@@ -79,7 +79,9 @@ A **set** in `sets` is one of:
 | localStorage | `gymtrack-session:<uid>` | the workout in progress in workout mode, so a reload or a closed tab loses nothing |
 | localStorage | `gymtrack-theme` | Auto, Dark or Light |
 | localStorage | `gymtrack-recap-hidden` | the last week or month recap you closed |
-| Cache Storage | `gymtrack-v3` | the site's files and the Firebase SDK files, saved by the service worker |
+| localStorage | `gymtrack-onboarding-done-<uid>` | the first questions of a new account were answered or skipped |
+| localStorage | `gymtrack-quick-log` | whether *Log sets by hand* on the Today page was left open |
+| Cache Storage | `gymtrack-v4` | the site's files and the Firebase SDK files, saved by the service worker |
 
 ## Workout mode (`js/session.js`)
 
@@ -116,6 +118,7 @@ A **set** in `sets` is one of:
 `css/style.css` styles every page.
 - Colours are CSS variables on `:root` (light). They are redefined for dark mode twice: under `@media (prefers-color-scheme: dark)` (Auto) and under `:root[data-theme="dark"]` (the switch).
 - A small inline script at the top of each page applies the saved theme before the page is drawn, so a dark page never flashes white.
+- **Menu:** four tabs, Today (`log.html`), History, Progress (`bests.html`) and Plan. `exercises.html` is a part of Plan: its tab is marked, and a switch at the top (`.sub-nav`) goes between My plan and Exercises.
 - **Phone layout:** below 760 px the sidebar becomes a bottom tab bar, and below 600 px tables such as My exercises become cards.
 - **Safe areas:** pages use `viewport-fit=cover`, with `env(safe-area-inset-*)` padding for the iPhone's notch and home indicator.
 
@@ -145,6 +148,7 @@ A **set** in `sets` is one of:
 | `session.js` | workout mode |
 | `share-image.js` | the summary picture |
 | `reminders.js` | the calendar file (.ics) with the training days |
+| `onboarding.js` | the first questions of a new account on the Today page: goal, days a week, then its plan (`TrainingPlan.findPlan`) |
 | `demo.js` | 12 weeks of sample workouts for an empty account (for trying GymTrack or a presentation) |
 | `notes.js`, `notes-dialog.js` | a workout as a Notes sheet, and reading one back (text or screenshot) |
 | `library.js`, `howto.js` | the exercise library and the How to window |

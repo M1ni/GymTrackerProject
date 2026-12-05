@@ -10,7 +10,7 @@ Built for the ITC 2205 team project at Deree (Fall 2026).
 **Team:** Andrew Apazidis, Bogdan Zhakun (X AE A-Xii, Group 4)
 
 <p>
-  <img src="docs/images/today.jpg" width="190" alt="The Log page on a phone: today's plan day, the week so far and the streak">
+  <img src="docs/images/today.jpg" width="190" alt="The Today page on a phone: today's plan day, the week so far and the streak">
   <img src="docs/images/workout-mode.jpg" width="190" alt="Workout mode: warm-up sets, plus and minus buttons for weight and reps, and the plates for each side">
   <img src="docs/images/rest-timer.jpg" width="190" alt="The rest timer at the bottom of workout mode">
   <img src="docs/images/history.jpg" width="190" alt="The History page with the training calendar">
@@ -37,15 +37,18 @@ Built for the ITC 2205 team project at Deree (Fall 2026).
 | | Requirement | Where |
 |---|---|---|
 | F1 | Register and log in (and reset a forgotten password) | `index.html` |
-| F2 | Add exercises | Exercises page |
-| F3 | Log a workout | Log page |
+| F2 | Add exercises | Plan → Exercises |
+| F3 | Log a workout | Today page |
 | F4 | View workout history | History page |
 | F5 | Search workouts | History page |
-| F6 | See personal bests | Bests page |
+| F6 | See personal bests | Progress page |
 | F7 | Get a personalised training plan (by goal, level and days per week) | Plan page |
 
 ### Training
 
+- **Four tabs:** Today, History, Progress and Plan (Exercises is a part of Plan).
+- **A simple start:** a new account answers two questions (the goal, and the days a week) and gets its plan, with a button to start the first workout.
+- **Today:** one big **Start workout** button. Everything else is under **More**, and logging sets by hand (or a past workout) is folded away under the Today card.
 - **Workout mode:** **Start workout** opens a full-screen view that takes you through the day one set at a time. Weight and reps are filled in, − and + change them, and the tick saves the set at once. It shows the plates to put on each side of the bar.
 - **Rest timer:** starts after each set. It is longer after heavy sets, and there is none inside a superset (→). It has −15 s, +15 s and Skip. When the rest is over it beeps, vibrates and shows a notification.
 - **Warm-up sets:** at 50%, 75% and 90% of the work weight. They are kept with the workout, but left out of bests, totals and advice.
@@ -66,13 +69,13 @@ Built for the ITC 2205 team project at Deree (Fall 2026).
   - Arnold Schwarzenegger's Golden Six and his 6-day split;
   - Ronnie Coleman's split;
   - Kevin Levrone's split.
-- **Use this plan:** the Log page then shows each day's exercises.
+- **Use this plan:** the Today page then shows each day's exercises.
 - **My workouts:** build your own workout (for example *Push day*) from your exercises.
 - **Reminders:** download your training days as a calendar file, with an alert 30 minutes before each workout.
 
 ### Seeing progress
 
-- **Today card** on the Log page: today's plan day or a rest day, the week so far, your streak of weeks in a row, and the last workout.
+- **Today card** on the Today page: today's plan day or a rest day, the week so far, your streak of weeks in a row, and the last workout.
 - **Week and month in review:** on the first days of a week or month (workouts, sets, weight lifted, new bests, compared with the time before).
 - **Training calendar** on the History page: one square per day for the last year, darker on days with more sets.
 - **Progress charts** for each exercise (estimated one-rep max, top weight, volume) and for body weight. Plus an *Am I getting stronger?* card.
@@ -109,7 +112,7 @@ On an iPhone, iOS pauses web apps soon after you leave them. So the notification
 For a presentation or a quick look, use an account made for it, so your own data stays clean:
 
 1. Register a new account (for example `demo@yourname.com`).
-2. On the Log page, tap **Fill this account with 12 weeks of sample workouts**.
+2. On the first screen, tap **Just looking? Fill this account with sample workouts**.
 
 The account then has:
 - the beginner plan *Push, legs, pull*, getting stronger week by week, with a missed week;
@@ -118,7 +121,7 @@ The account then has:
 
 Every page has something to show: the Today card, the calendar, progress charts, bests and workout mode.
 
-The button is only shown on an account with no exercises yet. The samples are saved like real workouts.
+The button is only shown on an account with no exercises yet (if you skipped the questions, it is under the *No exercises yet* box). The samples are saved like real workouts.
 
 ## How it is built
 
@@ -137,9 +140,9 @@ How the parts fit together, and the data each page saves, are explained in [docs
 
 ```
 index.html            Log in and register (F1)
-log.html              Log a workout, the Today card, workout mode (F3)
+log.html              Today: the first questions, the Today card, workout mode, logging by hand (F3)
 history.html          Workout history, search and the training calendar (F4, F5)
-exercises.html        Your exercises and the exercise library (F2)
+exercises.html        Your exercises and the exercise library, a part of the Plan tab (F2)
 bests.html            Progress charts, personal bests and body weight (F6)
 plan.html             Training plans, programmes and My workouts (F7)
 css/style.css         The styling for every page, light and dark

@@ -44,7 +44,7 @@ It also checks two rules for the whole project:
 
 ### `browser.test.mjs`: using the site like a person
 
-Opens the site in Chromium and goes through every page: registering, logging workouts, editing history, bests, plans, the library, workout mode and more. It works on a computer-sized window, and on phones (360 px and 320 px wide, an iPhone 13 and a Pixel 7).
+Opens the site in Chromium and goes through every page: registering, the first questions of a new account, logging workouts, editing history, bests, plans, the library, workout mode and more. It works on a computer-sized window, and on phones (360 px and 320 px wide, an iPhone 13 and a Pixel 7).
 
 - **The steps run in order and build on each other**, like one person using the site. So run the whole file, not one test.
 - **The date is fixed** to Friday 20 November 2026 (Athens time), so results do not depend on the day.
