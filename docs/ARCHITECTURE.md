@@ -81,7 +81,7 @@ A **set** in `sets` is one of:
 | localStorage | `gymtrack-recap-hidden` | the last week or month recap you closed |
 | localStorage | `gymtrack-onboarding-done-<uid>` | the first questions of a new account were answered or skipped |
 | localStorage | `gymtrack-quick-log` | whether *Log sets by hand* on the Today page was left open |
-| Cache Storage | `gymtrack-v5` | the site's files and the Firebase SDK files, saved by the service worker |
+| Cache Storage | `gymtrack-v6` | the site's files and the Firebase SDK files, saved by the service worker |
 
 ## Workout mode (`js/session.js`)
 

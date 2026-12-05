@@ -97,17 +97,18 @@ Exercises is a part of the Plan tab: the switch at the top of the page goes betw
 
 ## Progress (progress and bests)
 
-- **Am I getting stronger?** compares the last 4 weeks with the 4 before.
+- **Am I getting stronger?** compares the last 4 weeks with the 4 before. It lists the 3 exercises that went up most; **Show all** lists the rest.
 - **Progress** charts for each exercise:
   - estimated one-rep max, top weight or volume;
   - reps or seconds for bodyweight and timed exercises;
   - pace or distance for cardio.
   - **Show as a table** shows the numbers.
-- **Heaviest lift** and your personal best for every exercise.
+- **Heaviest lift** and your personal best for every exercise (the first 6, then **Show all**).
 - **Body weight:** log your weight and see it on a chart (**All weigh-ins** lists them).
 
 ## Plan → My plan
 
+- **Your plan comes first:** its week, its days and their exercises. Choosing another plan is folded away under **Choose another plan** (open when you have no plan yet).
 - **My training plan:** pick a goal, level and days per week, then **Show my plan**.
 - **Popular programmes** and **Programmes of famous bodybuilders:**
   - Mike Mentzer, Arnold Schwarzenegger, Ronnie Coleman and Kevin Levrone;
