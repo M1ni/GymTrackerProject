@@ -38,6 +38,8 @@ It checks:
 - the calendar file;
 - warm-up sets.
 
+The notes sheet (`notes.js`) has its own file, `notes.test.mjs`, which `npm run test:unit` runs too. It checks making a sheet for the phone's Notes app, and reading a filled-in one back: the many ways people write a set, names with a wrong letter, and numbers that look wrong.
+
 It also checks two rules for the whole project:
 - **Each page preloads exactly the scripts it uses.** Add a `<link rel="modulepreload">` when you add an import.
 - **The service worker saves every page and script.** Add new files to `FILES` in `sw.js`.
