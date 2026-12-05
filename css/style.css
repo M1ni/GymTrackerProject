@@ -4,22 +4,37 @@
    ============================================================ */
 
 :root {
-  /* Page colours */
+  color-scheme: light;
+  /* Page colours (light) */
   --ground: #f4f3f1;       /* chalk-white page background */
   --surface: #ffffff;      /* cards */
-  --raised: #eeedeb;       /* grey buttons, active menu item */
+  --raised: #eeedeb;       /* grey buttons */
+  --raised-hover: #e2e1de;
+  --hover: #eae9e6;        /* menu item under the mouse */
+  --active: #e6e5e2;       /* the menu item of this page */
   --border: #e4e2df;
   --rule: #efeeec;
   --control: #d4d2cf;      /* input borders */
+  --control-hover: #b5b3b0;
+  --focus-ring: rgba(20, 20, 20, 0.12);
   --text: #0a0a0a;
+  --label: #3d3d3d;
   --muted: #6b6b6b;
   --accent: #141414;       /* main buttons are near-black */
+  --accent-hover: #333333;
+  --accent-ink: #ffffff;   /* text on main buttons */
+  --accent-ink-muted: #d9d9d9;
+  --disabled: #9a9a9a;
+  --shadow: 0 1px 2px rgba(20, 20, 20, 0.04), 0 1px 1px rgba(20, 20, 20, 0.02);
+  --backdrop: rgba(10, 10, 10, 0.45);
   --warning-bg: #fffbeb;
   --warning-ink: #92400e;
+  --warning-border: #f3e3b5;
   --error-bg: #ffedea;
   --error-ink: #831c1e;
   --good-bg: #edf7ee;
   --good-ink: #1d5c2e;
+  --good-border: #cfe6d2;
 
   /* Plate colours (competition colours) */
   --plate-25: #c4242a;
@@ -28,14 +43,111 @@
   --plate-10: #2e7d32;
   --plate-5: #ffffff;
   --plate-small: #141414;
+  --plate-tiny: #7a7a7a;
   --steel: #b9b7b3;
+  --chart-line: #1d5fbf;   /* progress charts: the blue of a 20 kg plate */
+  --heat-0: #eceae7;       /* training calendar: no workout, then fewer to more sets */
+  --heat-1: #c9daf3;
+  --heat-2: #8fb2e6;
+  --heat-3: #4f84d2;
+  --heat-4: #1d5fbf;
 
   /* Sizes */
-  --radius-card: 8px;
-  --radius-control: 6px;
+  --radius-card: 12px;
+  --radius-control: 8px;
   --gap: 12px;
   --pad: 24px;
   --sidebar: 240px;
+}
+
+/* Dark theme: when the phone or computer is set to dark (unless the user picked light),
+   or when the user picked dark with the theme button (see js/theme.js) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    /* Page colours (dark): the same warm greys, turned around */
+    --ground: #121211;
+    --surface: #1b1b1a;
+    --raised: #2a2a28;
+    --raised-hover: #353532;
+    --hover: #242422;
+    --active: #2c2c2a;
+    --border: #2d2d2b;
+    --rule: #252523;
+    --control: #3f3f3c;
+    --control-hover: #5a5955;
+    --focus-ring: rgba(242, 241, 238, 0.2);
+    --text: #f2f1ee;
+    --label: #d6d5d0;
+    --muted: #a09f99;
+    --accent: #f2f1ee;       /* main buttons are near-white */
+    --accent-hover: #d9d8d3;
+    --accent-ink: #141414;
+    --accent-ink-muted: #3d3d3d;
+    --disabled: #55544f;
+    --shadow: none;
+    --backdrop: rgba(0, 0, 0, 0.6);
+    --warning-bg: #2a2211;
+    --warning-ink: #f1c56a;
+    --warning-border: #4a3c18;
+    --error-bg: #351b1a;
+    --error-ink: #ff9d94;
+    --good-bg: #16261a;
+    --good-ink: #8fd19e;
+    --good-border: #24412b;
+    --plate-small: #8c8b86;  /* the black plates would vanish on a dark page */
+    --plate-tiny: #6a6964;
+    --steel: #6f6e69;
+    --chart-line: #6b9be6;
+    --heat-0: #262624;
+    --heat-1: #1f3355;
+    --heat-2: #2c5088;
+    --heat-3: #4474c2;
+    --heat-4: #7aa7ee;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  /* Page colours (dark): the same warm greys, turned around */
+  --ground: #121211;
+  --surface: #1b1b1a;
+  --raised: #2a2a28;
+  --raised-hover: #353532;
+  --hover: #242422;
+  --active: #2c2c2a;
+  --border: #2d2d2b;
+  --rule: #252523;
+  --control: #3f3f3c;
+  --control-hover: #5a5955;
+  --focus-ring: rgba(242, 241, 238, 0.2);
+  --text: #f2f1ee;
+  --label: #d6d5d0;
+  --muted: #a09f99;
+  --accent: #f2f1ee;       /* main buttons are near-white */
+  --accent-hover: #d9d8d3;
+  --accent-ink: #141414;
+  --accent-ink-muted: #3d3d3d;
+  --disabled: #55544f;
+  --shadow: none;
+  --backdrop: rgba(0, 0, 0, 0.6);
+  --warning-bg: #2a2211;
+  --warning-ink: #f1c56a;
+  --warning-border: #4a3c18;
+  --error-bg: #351b1a;
+  --error-ink: #ff9d94;
+  --good-bg: #16261a;
+  --good-ink: #8fd19e;
+  --good-border: #24412b;
+  --plate-small: #8c8b86;  /* the black plates would vanish on a dark page */
+  --plate-tiny: #6a6964;
+  --steel: #6f6e69;
+  --chart-line: #6b9be6;
+  --heat-0: #262624;
+  --heat-1: #1f3355;
+  --heat-2: #2c5088;
+  --heat-3: #4474c2;
+  --heat-4: #7aa7ee;
 }
 
 * {
@@ -59,9 +171,9 @@ h3 {
 }
 
 h1 {
-  font-size: 24px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
 }
 
 h2 {
@@ -134,20 +246,20 @@ a {
   height: 34px;
   padding: 0 10px;
   font-size: 14px;
-  color: #3d3d3d;
+  color: var(--label);
   text-decoration: none;
   border-radius: var(--radius-control);
   transition: background-color 0.15s;
 }
 
 .menu a:hover {
-  background: #eae9e6;
+  background: var(--hover);
 }
 
 .menu a.active {
   color: var(--text);
   font-weight: 500;
-  background: #e6e5e2;
+  background: var(--active);
 }
 
 .menu .short {
@@ -166,9 +278,51 @@ a {
 }
 
 .account {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
   margin-top: auto;
   padding: 12px 10px 0;
   border-top: 1px solid var(--border);
+}
+
+.account span {
+  max-width: 100%;
+}
+
+/* The theme button (Auto, Dark, Light), in the menu and in the phone's top bar */
+.theme-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.theme-button svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.phone-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* The page's content appears softly once it is ready */
+.app.is-ready .content > * {
+  animation: appear 0.18s ease-out both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 
 .account span {
@@ -256,6 +410,7 @@ a {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
 }
 
 .card-head {
@@ -293,7 +448,7 @@ label {
   display: block;
   font-size: 13px;
   font-weight: 500;
-  color: #3d3d3d;
+  color: var(--label);
 }
 
 input,
@@ -314,13 +469,13 @@ select {
 
 input:hover,
 select:hover {
-  border-color: #b5b3b0;
+  border-color: var(--control-hover);
 }
 
 input:focus,
 select:focus {
   border-color: var(--text);
-  outline: 2px solid rgba(20, 20, 20, 0.12);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 0;
 }
 
@@ -388,7 +543,7 @@ button,
   font: inherit;
   font-size: 14px;
   font-weight: 500;
-  color: #ffffff;
+  color: var(--accent-ink);
   text-decoration: none;
   background: var(--accent);
   border: none;
@@ -398,7 +553,7 @@ button,
 }
 
 button:hover {
-  background: #333333;
+  background: var(--accent-hover);
 }
 
 button:active {
@@ -409,20 +564,23 @@ button:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--focus-ring);
 }
 
 button:disabled {
-  background: #9a9a9a;
+  background: var(--disabled);
   cursor: default;
 }
 
-button.secondary {
+button.secondary,
+.button.secondary {
   color: var(--text);
   background: var(--raised);
 }
 
-button.secondary:hover {
-  background: #e2e1de;
+button.secondary:hover,
+.button.secondary:hover {
+  background: var(--raised-hover);
 }
 
 button.wide {
@@ -504,6 +662,16 @@ th:last-child {
 
 tbody tr {
   transition: background-color 0.15s;
+}
+
+/* Rows light up under the mouse in the lists of exercises and bests */
+#exercise-list tr:hover,
+#bests-body tr:hover {
+  background: var(--hover);
+}
+
+::selection {
+  background: var(--focus-ring);
 }
 
 /* The sets table on the Log workout page */
@@ -595,7 +763,7 @@ tbody tr {
 .p10   { width: 11px; height: 48px; background: var(--plate-10); }
 .p5    { width: 8px;  height: 32px; background: var(--plate-5); outline: 1px solid var(--control); outline-offset: -1px; }
 .p2-5  { width: 6px;  height: 24px; background: var(--plate-small); }
-.p1-25 { width: 5px;  height: 18px; background: #7a7a7a; }
+.p1-25 { width: 5px;  height: 18px; background: var(--plate-tiny); }
 
 /* ============================================================
    Page parts
@@ -857,6 +1025,25 @@ tbody tr {
   gap: 14px;
 }
 
+.row-actions .text-button {
+  white-space: nowrap;
+}
+
+/* A small button with only a picture (its name is in aria-label and in the tooltip) */
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+}
+
+.icon-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
 /* The kind under an exercise's name, e.g. "Bodyweight" */
 .kind {
   display: block;
@@ -961,12 +1148,12 @@ tbody tr {
 }
 
 .day.train {
-  color: #d9d9d9;
+  color: var(--accent-ink-muted);
   background: var(--accent);
 }
 
 .day.train strong {
-  color: #ffffff;
+  color: var(--accent-ink);
 }
 
 .plan-days {
@@ -988,10 +1175,11 @@ tbody tr {
 }
 
 .plan-day .mini-list li {
-  border-color: #e6e5e2;
+  border-color: var(--border);
 }
 
-.plan-day .save-day {
+.plan-day .save-day,
+.plan-day .sheet-day {
   margin-top: 12px;
   font-size: 13px;
 }
@@ -1065,7 +1253,7 @@ tbody tr {
   font-size: 14px;
   color: var(--warning-ink);
   background: var(--warning-bg);
-  border: 1px solid #f3e3b5;
+  border: 1px solid var(--warning-border);
   border-radius: var(--radius-control);
 }
 
@@ -1077,7 +1265,7 @@ tbody tr {
 .notice.good {
   color: var(--good-ink);
   background: var(--good-bg);
-  border-color: #cfe6d2;
+  border-color: var(--good-border);
 }
 
 .error {
@@ -1218,8 +1406,9 @@ tbody tr {
   display: none;
   align-items: center;
   justify-content: space-between;
-  height: 52px;
-  padding: 0 16px;
+  /* Room for the iPhone's notch or status bar when GymTrack runs as an installed app */
+  height: calc(52px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
   background: var(--ground);
   border-bottom: 1px solid var(--border);
 }
@@ -1329,7 +1518,7 @@ tbody tr {
   }
 
   .content {
-    padding: 16px 16px 40px;
+    padding: 16px max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left));
   }
 
   .title-row {
@@ -1462,6 +1651,7 @@ tbody tr {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+    animation: none !important;
   }
 }
 
@@ -1605,7 +1795,173 @@ dialog.howto {
 }
 
 dialog.howto::backdrop {
-  background: rgba(10, 10, 10, 0.45);
+  background: var(--backdrop);
+}
+
+/* ============================================================
+   Notes: a workout sheet for the phone, and importing it back
+   ============================================================ */
+
+dialog.notes-dialog {
+  width: min(620px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: var(--pad);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+dialog.notes-dialog::backdrop {
+  background: var(--backdrop);
+}
+
+.notes-intro {
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  font: 14px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color: var(--text);
+  background: var(--ground);
+  border: 1px solid var(--control);
+  border-radius: var(--radius-control);
+  resize: vertical;
+}
+
+textarea:focus {
+  border-color: var(--text);
+  outline: 3px solid var(--focus-ring);
+}
+
+.notes-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin: 12px 0;
+}
+
+.notes-status {
+  font-size: 13px;
+}
+
+.file-button {
+  cursor: pointer;
+}
+
+.file-button:focus-within {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.notes-problem {
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--warning-ink);
+}
+
+.import-review {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+.import-review h3 {
+  margin-bottom: 12px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.import-date {
+  max-width: 220px;
+  margin-bottom: 16px;
+}
+
+.import-group {
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  background: var(--ground);
+  border-radius: var(--radius-control);
+  transition: opacity 0.15s;
+}
+
+.import-group.skipped {
+  opacity: 0.55;
+}
+
+.import-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.import-group-head select {
+  width: auto;
+  min-width: 180px;
+  margin-top: 0;
+}
+
+.import-sets {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.import-set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 13px;
+}
+
+.import-set > span:first-child {
+  min-width: 42px;
+}
+
+.import-set input {
+  width: 84px;
+  height: 36px;
+  margin-top: 0;
+}
+
+.import-set.unsure input {
+  border-color: var(--warning-ink);
+}
+
+.import-check {
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--warning-ink);
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+  border-radius: 999px;
+}
+
+/* Two links side by side at the top right of a card */
+.card-links {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 14px;
+  font-size: 13px;
+}
+
+.card-links .text-button {
+  font-size: 13px;
+}
+
+.day-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
 }
 
 .howto-head {
@@ -1799,4 +2155,1183 @@ button.programme .plan-saved {
   font-weight: 400;
   color: var(--text);
   text-align: left;
+}
+
+/* ============================================================
+   Progress and bests page: am I getting stronger, the charts, body weight
+   ============================================================ */
+
+.strength,
+.progress-card,
+.body-weight {
+  margin-bottom: 12px;
+}
+
+.body-weight {
+  margin-top: 12px;
+}
+
+.strength-answer {
+  margin: 0 0 14px;
+  font-size: 17px;
+}
+
+.strength-list li {
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.strength-list li > .num {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 12px;
+}
+
+/* Better or worse: an arrow and a word, so it is never shown by colour alone */
+.change {
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.change.up {
+  color: var(--good-ink);
+}
+
+.change.down {
+  color: var(--warning-ink);
+}
+
+.change.same {
+  color: var(--muted);
+}
+
+.progress-summary .change {
+  margin-left: 8px;
+}
+
+/* Buttons side by side, one of them pressed: what the chart shows */
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-control);
+  background: var(--raised);
+}
+
+.segmented button {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--label);
+  font-size: 14px;
+  box-shadow: none;
+}
+
+.segmented button:hover {
+  background: var(--raised-hover);
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.progress-about {
+  margin: 10px 0 4px;
+  font-size: 14px;
+}
+
+.progress-card .card-head select {
+  width: auto;
+  max-width: 60%;
+  margin: 0;
+}
+
+.progress-summary {
+  margin: 4px 0 0;
+}
+
+/* The chart: it is as wide as the card */
+.chart-box {
+  position: relative;
+  margin: 8px 0;
+}
+
+.chart {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.chart-grid {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.chart-axis {
+  fill: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--chart-line);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* Each dot has a ring the colour of the card, so dots close together stay apart */
+.chart-dot {
+  fill: var(--chart-line);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.chart-value {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-cross {
+  stroke: var(--control-hover);
+  stroke-width: 1;
+}
+
+.chart-hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+.chart-tip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 12px));
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.chart-tip span {
+  color: var(--muted);
+}
+
+.chart-empty {
+  margin: 16px 0;
+}
+
+/* The numbers behind a chart, for screen readers or anyone who prefers a table */
+.chart-table {
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.chart-table summary {
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.chart-table table,
+.chart-table ul {
+  margin-top: 8px;
+}
+
+.chart-table td {
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.body-weight-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.body-weight-form label {
+  flex: 1 1 140px;
+}
+
+#body-weight-list .text-button {
+  margin-left: 8px;
+  font-size: 13px;
+}
+
+/* "1 × 6–10" stays on one line in a plan's day */
+.plan-day li > span:last-child {
+  white-space: nowrap;
+}
+
+/* On a phone, a rotation plan's strip only says "Day 1" (the names are in the boxes below) */
+@media (max-width: 600px) {
+  .day .day-title {
+    display: none;
+  }
+}
+
+/* ---------- Today (Log page): what to do, and how the week is going ---------- */
+
+.today-hero {
+  margin-bottom: var(--gap);
+}
+
+.hero-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+.hero-text {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.hero-date {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.hero-text .muted {
+  margin-top: 6px;
+  font-size: 15px;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hero-progress {
+  height: 6px;
+  margin-top: 18px;
+  border-radius: 3px;
+  background: var(--heat-0);
+  overflow: hidden;
+}
+
+.hero-progress span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--chart-line);
+  transition: width 0.3s ease;
+}
+
+.hero-progress[hidden] {
+  display: none;
+}
+
+.hero-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+}
+
+.hero-week {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hero-week li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 40px;
+  height: 48px;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  background: var(--heat-0);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-week li span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.hero-week li b {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* A day the plan has: a dashed outline until you train */
+.hero-week li.planned {
+  border: 1.5px dashed var(--chart-line);
+  background: transparent;
+}
+
+.hero-week li.planned.past:not(.trained) {
+  border-color: var(--control-hover);
+}
+
+.hero-week li.trained {
+  border: 1.5px solid var(--chart-line);
+  background: var(--chart-line);
+  color: var(--surface);
+}
+
+.hero-week li.trained span {
+  color: inherit;
+  opacity: 0.8;
+}
+
+.hero-week li.today {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text);
+}
+
+.hero-stats {
+  display: flex;
+  gap: 28px;
+  margin: 0;
+}
+
+.hero-stats dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.hero-stats dd {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .hero-actions {
+    width: 100%;
+  }
+
+  .hero-actions button {
+    flex: 1 1 auto;
+  }
+
+  .hero-week {
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .hero-week li {
+    flex: 1 1 0;
+    width: auto;
+    max-width: 44px;
+  }
+
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+  }
+
+  .hero-stats dd {
+    font-size: 15px;
+    white-space: normal;
+  }
+}
+
+/* ---------- Training calendar (History page) ---------- */
+
+.calendar-card {
+  margin-bottom: var(--gap);
+}
+
+.calendar-box {
+  position: relative;
+  margin-top: 12px;
+}
+
+.calendar {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-left: auto;
+}
+
+.cal-label {
+  fill: var(--muted);
+  font-size: 10px;
+}
+
+.calendar rect {
+  stroke: none;
+}
+
+.calendar .cal-today {
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.heat-0 { fill: var(--heat-0); background: var(--heat-0); }
+.heat-1 { fill: var(--heat-1); background: var(--heat-1); }
+.heat-2 { fill: var(--heat-2); background: var(--heat-2); }
+.heat-3 { fill: var(--heat-3); background: var(--heat-3); }
+.heat-4 { fill: var(--heat-4); background: var(--heat-4); }
+
+.calendar-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.calendar-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted);
+}
+
+.calendar-legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+}
+
+.calendar-legend i:first-child {
+  margin-left: 4px;
+}
+
+.calendar-legend i:last-child {
+  margin-right: 4px;
+}
+
+/* The workout you clicked in the calendar lights up for a moment */
+.workout.flash {
+  animation: flash 1.6s ease-out;
+}
+
+@keyframes flash {
+  0%, 30% { background: var(--good-bg); }
+  100% { background: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workout.flash { animation-duration: 0.01s; }
+  .hero-progress span { transition: none; }
+}
+
+/* ---------- "What to try today" (coach.js), on the Log form and in workout mode ---------- */
+
+.coach-tip {
+  margin: 4px 0 16px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--chart-line);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  background: var(--ground);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--label);
+}
+
+/* ---------- Last week (or month) in review (Log page) ---------- */
+
+.recap {
+  margin-bottom: var(--gap);
+}
+
+.recap-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+}
+
+.recap-numbers dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.recap-numbers dd {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-numbers .change {
+  display: block;
+  font-size: 12px;
+}
+
+.recap-bests {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--label);
+}
+
+.recap-bests:empty {
+  display: none;
+}
+
+/* ---------- Workout mode (session.js): the whole screen, one exercise at a time ---------- */
+
+body.session-open {
+  overflow: hidden;
+}
+
+.session {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--ground);
+  padding-bottom: 180px;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+.session[hidden] {
+  display: none;
+}
+
+.session-panel {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.session-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 10px 16px calc(10px);
+  padding-top: calc(10px + env(safe-area-inset-top));
+  background: var(--ground);
+  border-bottom: 1px solid var(--border);
+}
+
+.session-close {
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.session-close svg,
+.session svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.session-heading {
+  min-width: 0;
+  text-align: center;
+}
+
+.session-title {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  outline: none;
+}
+
+.session-clock {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.session-chips {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 14px 16px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.session-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--label);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.chip:hover {
+  background: var(--hover);
+}
+
+.chip svg {
+  width: 14px;
+  height: 14px;
+  color: var(--good-ink);
+}
+
+.chip span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.chip.all {
+  color: var(--muted);
+}
+
+.chip.on {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--surface);
+}
+
+.chip.on span,
+.chip.on svg {
+  color: inherit;
+}
+
+.session-exercise {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.session-step {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.session-exercise h2 {
+  margin: 4px 0 12px;
+  font-size: 26px;
+}
+
+.session-message {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--error-bg);
+  color: var(--error-ink);
+  font-size: 14px;
+}
+
+.set-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.set-no {
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.set-row.current .set-no {
+  color: var(--text);
+}
+
+.set-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-width: 0;
+}
+
+.set-done-text {
+  font-size: 16px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stepper .step {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 22px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.stepper .step:hover {
+  background: var(--raised-hover);
+}
+
+.stepper label,
+.time-box {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.stepper input {
+  width: 64px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 22px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+}
+
+.stepper input::-webkit-outer-spin-button,
+.stepper input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.stepper input:focus-visible,
+.time-box input:focus-visible {
+  outline: 2px solid var(--text);
+  border-radius: 6px;
+}
+
+.time-box input {
+  width: 96px;
+  height: 44px;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.set-check {
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  justify-content: center;
+  border: 2px solid var(--control);
+  border-radius: 26px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.set-check:hover {
+  border-color: var(--text);
+  background: transparent;
+  color: var(--text);
+}
+
+.set-row.current .set-check {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.set-check svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.5;
+}
+
+.set-row.done .set-check {
+  border-color: var(--plate-10);
+  background: var(--plate-10);
+  color: #ffffff;
+}
+
+.session-actions {
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.session-next {
+  width: 100%;
+  height: 52px;
+  margin-top: 16px;
+  justify-content: center;
+  font-size: 16px;
+}
+
+.session-more {
+  margin: 16px 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.session-more summary {
+  cursor: pointer;
+}
+
+.session-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.session-add select {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The rest timer, along the bottom of the screen */
+.session-rest {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  padding: 0 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+  text-align: center;
+}
+
+.session-rest[hidden] {
+  display: none;
+}
+
+.rest-track {
+  height: 4px;
+  margin: 0 -16px 12px;
+  background: var(--heat-0);
+}
+
+.rest-track span {
+  display: block;
+  height: 100%;
+  background: var(--chart-line);
+  transition: width 0.25s linear;
+}
+
+.rest-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.rest-row button {
+  height: 44px;
+  justify-content: center;
+}
+
+.rest-time {
+  display: flex;
+  flex-direction: column;
+  min-width: 110px;
+}
+
+.rest-time small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.rest-time strong {
+  font-size: 36px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.session-rest.over strong {
+  color: var(--good-ink);
+}
+
+.rest-skip {
+  margin-top: 6px;
+}
+
+/* The summary at the end */
+.session-summary {
+  padding-top: calc(32px + env(safe-area-inset-top));
+}
+
+.session-summary .session-title {
+  margin: 6px 0 20px;
+  font-size: 28px;
+  white-space: normal;
+}
+
+.summary-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.summary-tiles div {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.summary-tiles dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.summary-tiles dd {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.summary-change {
+  margin-top: 16px;
+  font-weight: 500;
+}
+
+.summary-change.up {
+  color: var(--good-ink);
+}
+
+.summary-change.down {
+  color: var(--muted);
+}
+
+.session-summary h2 {
+  margin: 24px 0 8px;
+  font-size: 17px;
+}
+
+@media (max-width: 480px) {
+  .set-fields {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .summary-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .session-exercise {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 340px) {
+  .stepper input {
+    width: 52px;
+  }
+
+  .stepper .step {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* Reminders for the training days (Plan page) */
+.plan-remind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+.plan-remind label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.plan-remind input {
+  width: auto;
+}
+
+.plan-remind p {
+  flex-basis: 100%;
+  font-size: 13px;
+}
+
+/* The exercises list on phones: a small card per exercise instead of a squeezed table */
+@media (max-width: 600px) {
+  table:has(#exercise-list) thead {
+    display: none;
+  }
+
+  #exercise-list tr:not(.editing-row) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name name best"
+      "work last last"
+      "actions actions actions";
+    align-items: center;
+    gap: 4px 12px;
+    padding: 14px 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  #exercise-list tr:not(.editing-row) td {
+    height: auto;
+    padding: 0;
+    border: none;
+    text-align: left;
+  }
+
+  #exercise-list td:first-child {
+    grid-area: name;
+    font-weight: 500;
+  }
+
+  #exercise-list td.best-cell {
+    grid-area: best;
+    justify-self: end;
+    height: auto;
+    font-weight: 600;
+  }
+
+  /* "12 workouts · Last done 2 Dec" on one line */
+  #exercise-list td[data-label] {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  #exercise-list td[data-label="Workouts"] {
+    grid-area: work;
+  }
+
+  #exercise-list td[data-label="Last done"] {
+    grid-area: last;
+  }
+
+  #exercise-list td[data-label="Workouts"]::before {
+    content: "Workouts: ";
+  }
+
+  #exercise-list td[data-label="Last done"]::before {
+    content: "· Last: ";
+  }
+
+  #exercise-list .actions-cell {
+    grid-area: actions;
+    margin-top: 6px;
+  }
+
+  #exercise-list .row-actions {
+    flex-direction: row;
+    align-items: center;
+    gap: 18px;
+  }
+}
+
+/* Workout mode: warm-up sets, plates under the weight, supersets, sharing */
+.set-row.warmup .set-no {
+  color: var(--warning-ink);
+  font-size: 13px;
+}
+
+.set-row.warmup .set-done-text,
+.set-row.warmup.done .set-done-text {
+  font-style: italic;
+}
+
+.weight-box {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.set-plates {
+  min-height: 16px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.session-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.superset-note {
+  margin: -4px 0 12px;
+  font-size: 14px;
+  color: var(--label);
+}
+
+.session-share {
+  width: 100%;
+  height: 48px;
+  margin-top: 24px;
+  justify-content: center;
+}
+
+.session-summary .session-share + .session-next {
+  margin-top: 10px;
 }
