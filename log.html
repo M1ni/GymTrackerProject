@@ -8,7 +8,7 @@
     // The theme picked with the theme button (see js/theme.js), set before the page is drawn
     try { var theme = localStorage.getItem("gymtrack-theme"); if (theme) document.documentElement.dataset.theme = theme; } catch (e) {}
   </script>
-  <title>Log a workout - GymTrack</title>
+  <title>Today - GymTrack</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
@@ -48,6 +48,7 @@
   <link rel="modulepreload" href="js/share-image.js">
   <link rel="modulepreload" href="js/recap.js">
   <link rel="modulepreload" href="js/demo.js">
+  <link rel="modulepreload" href="js/onboarding.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore-lite.js">
@@ -57,10 +58,9 @@
     <aside class="sidebar">
       <a href="log.html" class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="13" width="26" height="2" rx="1" fill="currentColor"/><rect x="6" y="5" width="4" height="18" rx="1" fill="#1d5fbf"/><rect x="18" y="5" width="4" height="18" rx="1" fill="#1d5fbf"/><rect x="3" y="9" width="2.5" height="10" rx="1" fill="#c4242a"/><rect x="22.5" y="9" width="2.5" height="10" rx="1" fill="#c4242a"/></svg>GymTrack</a>
       <nav class="menu" aria-label="Main menu">
-        <a href="log.html" class="active" aria-current="page"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><span class="long">Log workout</span><span class="short">Log</span></a>
+        <a href="log.html" class="active" aria-current="page"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 7.5 8 3l5.5 4.5M4 6.5v7h8v-7"/></svg>Today</a>
         <a href="history.html"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></svg>History</a>
-        <a href="exercises.html"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h7.5M6 8h7.5M6 12h7.5M2.5 4h.5M2.5 8h.5M2.5 12h.5"/></svg>Exercises</a>
-        <a href="bests.html"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2.5h6v3a3 3 0 0 1-6 0zM8 8.5v3.5M5.5 13.5h5M5 3.5H3a2 2 0 0 0 2.2 2.5M11 3.5h2a2 2 0 0 1-2.2 2.5"/></svg>Bests</a>
+        <a href="bests.html"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5h11M4.5 11V8.5M8 11V4.5M11.5 11V7"/></svg>Progress</a>
         <a href="plan.html"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></svg>Plan</a>
       </nav>
       <div class="account">
@@ -82,6 +82,9 @@
       <main class="content">
         <p id="notice" class="notice" hidden></p>
 
+        <!-- A new account: two questions, then its plan is ready (see js/onboarding.js) -->
+        <section class="card onboarding" id="onboarding" aria-live="polite" hidden></section>
+
         <!-- Today: what to do, and how the week is going. Sample data until the real data is loaded. -->
         <section class="card today-hero" id="today-hero">
           <div class="hero-head">
@@ -91,8 +94,17 @@
               <p id="hero-note" class="muted">1 of 3 exercises done. Next: Shoulder press.</p>
             </div>
             <div class="hero-actions">
-              <button type="button" id="hero-start">Next: Shoulder press</button>
-              <button type="button" id="import-notes" class="secondary">Import from notes</button>
+              <button type="button" id="hero-start">Continue workout</button>
+              <details class="more-menu" id="more-menu">
+                <summary>More</summary>
+                <div class="more-list">
+                  <div id="more-saved" class="more-group" hidden></div>
+                  <button type="button" id="log-past">Log sets by hand, or a past workout</button>
+                  <button type="button" id="plan-sheet">Today's workout as a notes sheet</button>
+                  <button type="button" id="import-notes">Import from notes</button>
+                  <a href="plan.html">Change your plan</a>
+                </div>
+              </details>
             </div>
           </div>
           <div id="hero-progress" class="hero-progress" role="progressbar" aria-label="Exercises done today" aria-valuemin="0" aria-valuemax="3" aria-valuenow="1"><span style="width:33%"></span></div>
@@ -114,6 +126,15 @@
           </div>
         </section>
 
+        <section class="card empty-start" id="empty-start" hidden>
+          <p><strong>No exercises yet.</strong> Add the common ones in one click, or choose a training plan and its exercises are added for you.</p>
+          <div class="empty-start-actions">
+            <button type="button" id="add-common">Add the common exercises</button>
+            <a href="plan.html">Choose a plan</a>
+          </div>
+          <p class="muted demo-note">Just looking around, or showing GymTrack to someone? <button type="button" id="add-demo" class="text-button">Fill this account with 12 weeks of sample workouts</button></p>
+        </section>
+
         <!-- Sample data so the design can be seen. Replaced by the real data in weeks 4 and 5. -->
         <section class="card recap" id="recap" hidden>
           <div class="card-head">
@@ -126,155 +147,148 @@
           <p id="recap-bests" class="recap-bests"></p>
         </section>
 
-        <div class="split">
-          <div class="stack log-main">
-            <section class="card" id="plan-today">
-              <div class="card-head">
-                <h2><span id="plan-heading" aria-hidden="true" hidden>Today's exercises</span><span id="plan-title">Today: Day 1 · Push</span></h2>
-                <span class="card-links">
-                  <button type="button" id="plan-sheet" class="text-button">Notes sheet</button>
+        <!-- Logging by hand (and past workouts): folded away, since workout mode is the main way.
+             It stays open next time once opened (see js/log.js). -->
+        <details class="quick-log" id="quick-log">
+          <summary>Log sets by hand, or add a past workout</summary>
+          <div class="split">
+            <div class="stack log-main">
+              <section class="card" id="plan-today">
+                <div class="card-head">
+                  <h2><span id="plan-heading" aria-hidden="true" hidden>Today's exercises</span><span id="plan-title">Today: Day 1 · Push</span></h2>
                   <a href="plan.html">Your plan</a>
-                </span>
-              </div>
-              <p id="plan-note" class="muted plan-note">Tap an exercise to fill in its sets.</p>
-              <ul id="plan-list" class="mini-list plan-list">
-                <li class="done"><button type="button" class="text-button">Bench press</button><span>3 × 10 · done ✓</span></li>
-                <li><button type="button" class="text-button">Shoulder press</button><span>3 × 10</span></li>
-                <li><button type="button" class="text-button">Triceps dips</button><span>3 × 12</span></li>
-              </ul>
-              <p id="plan-week" class="muted plan-week">This week: 1 of 3 workouts</p>
-            </section>
-
-            <section class="card" id="saved-today" hidden>
-              <div class="card-head">
-                <h2>My workouts</h2>
-                <span class="card-links">
-                  <button type="button" id="saved-start" class="text-button">Start</button>
-                  <button type="button" id="saved-sheet" class="text-button">Notes sheet</button>
-                  <a href="plan.html#my-workouts">Edit</a>
-                </span>
-              </div>
-              <label class="saved-pick">Workout
-                <select id="saved-select"></select>
-              </label>
-              <p class="muted plan-note">Tap an exercise to fill in its sets.</p>
-              <ul id="saved-items" class="mini-list plan-list"></ul>
-            </section>
-
-            <form id="workout-form" class="card">
-              <div id="empty-start" class="empty-start" hidden>
-                <p><strong>No exercises yet.</strong> Add the common ones in one click, or choose a training plan and its exercises are added for you.</p>
-                <div class="empty-start-actions">
-                  <button type="button" id="add-common">Add the common exercises</button>
-                  <a href="plan.html">Choose a plan</a>
                 </div>
-                <p class="muted demo-note">Just looking around, or showing GymTrack to someone? <button type="button" id="add-demo" class="text-button">Fill this account with 12 weeks of sample workouts</button></p>
-              </div>
+                <p id="plan-note" class="muted plan-note">Tap an exercise to fill in its sets.</p>
+                <ul id="plan-list" class="mini-list plan-list">
+                  <li class="done"><button type="button" class="text-button">Bench press</button><span>3 × 10 · done ✓</span></li>
+                  <li><button type="button" class="text-button">Shoulder press</button><span>3 × 10</span></li>
+                  <li><button type="button" class="text-button">Triceps dips</button><span>3 × 12</span></li>
+                </ul>
+                <p id="plan-week" class="muted plan-week">This week: 1 of 3 workouts</p>
+              </section>
 
-              <div class="fields">
-                <div class="field">
-                  <div class="field-head">
-                    <label for="workout-exercise">Exercise</label>
-                    <span class="field-actions">
-                      <button type="button" id="howto-button" class="text-button">How to</button>
-                      <button type="button" id="new-exercise-button" class="text-button">+ New</button>
-                    </span>
-                  </div>
-                  <select id="workout-exercise">
-                    <option>Bench press</option>
-                    <option>Squat</option>
-                    <option>Deadlift</option>
-                    <option>Shoulder press</option>
-                    <option>Barbell row</option>
-                  </select>
+              <section class="card" id="saved-today" hidden>
+                <div class="card-head">
+                  <h2>My workouts</h2>
+                  <span class="card-links">
+                    <button type="button" id="saved-start" class="text-button">Start</button>
+                    <button type="button" id="saved-sheet" class="text-button">Notes sheet</button>
+                    <a href="plan.html#my-workouts">Edit</a>
+                  </span>
                 </div>
-                <label>Date
-                  <input type="date" id="workout-date" required>
+                <label class="saved-pick">Workout
+                  <select id="saved-select"></select>
                 </label>
-              </div>
+                <p class="muted plan-note">Tap an exercise to fill in its sets.</p>
+                <ul id="saved-items" class="mini-list plan-list"></ul>
+              </section>
 
-              <div id="new-exercise" class="new-exercise" hidden>
-                <input type="text" id="new-exercise-name" placeholder="New exercise, e.g. Lunges" aria-label="Name of the new exercise">
-                <select id="new-exercise-kind" aria-label="Kind of exercise">
-                  <option value="weights">With weights</option>
-                  <option value="bodyweight">Bodyweight</option>
-                  <option value="timed">Timed (seconds)</option>
-                  <option value="distance">Distance (km and time)</option>
-                </select>
-                <button type="button" id="new-exercise-add">Add</button>
-                <button type="button" id="new-exercise-cancel" class="secondary">Cancel</button>
-              </div>
-
-              <p id="coach-tip" class="coach-tip" hidden></p>
-
-              <table class="sets">
-                <thead>
-                  <tr><th>Set</th><th id="weight-head">Weight (kg)</th><th id="amount-head">Reps</th><th id="plates-head">Plates</th></tr>
-                </thead>
-                <tbody id="sets-body">
-                  <tr>
-                    <td class="set-number">1</td>
-                    <td><input type="number" class="weight" min="0" max="500" step="any" aria-label="Weight in kg for set 1"></td>
-                    <td><input type="number" class="reps" min="1" max="100" aria-label="Reps for set 1"></td>
-                    <td class="plates-cell"><div class="plates"></div><span class="plates-text"></span></td>
-                  </tr>
-                </tbody>
-              </table>
-
-              <div class="form-foot">
-                <button type="button" id="add-set" class="secondary">+ Add set</button>
-                <div class="row-end">
-                  <span id="set-summary" class="muted num" aria-live="polite"></span>
-                  <button type="submit">Save workout</button>
+              <form id="workout-form" class="card">
+                <div class="fields">
+                  <div class="field">
+                    <div class="field-head">
+                      <label for="workout-exercise">Exercise</label>
+                      <span class="field-actions">
+                        <button type="button" id="howto-button" class="text-button">How to</button>
+                        <button type="button" id="new-exercise-button" class="text-button">+ New</button>
+                      </span>
+                    </div>
+                    <select id="workout-exercise">
+                      <option>Bench press</option>
+                      <option>Squat</option>
+                      <option>Deadlift</option>
+                      <option>Shoulder press</option>
+                      <option>Barbell row</option>
+                    </select>
+                  </div>
+                  <label>Date
+                    <input type="date" id="workout-date" required>
+                  </label>
                 </div>
-              </div>
-            </form>
 
-            <section class="card" id="today-card">
-              <div class="card-head">
-                <h2 id="today-title">Today so far</h2>
-                <a id="today-edit" href="history.html">Edit</a>
-              </div>
-              <ul id="today-list" class="mini-list">
-                <li><span>Bench press</span><span>3 × 8 at 57.5 kg</span></li>
-                <li><span>Shoulder press</span><span>3 × 8 at 35 kg</span></li>
-              </ul>
-              <p id="today-total" class="today-total muted num">6 sets · 2,220 kg lifted</p>
-            </section>
+                <div id="new-exercise" class="new-exercise" hidden>
+                  <input type="text" id="new-exercise-name" placeholder="New exercise, e.g. Lunges" aria-label="Name of the new exercise">
+                  <select id="new-exercise-kind" aria-label="Kind of exercise">
+                    <option value="weights">With weights</option>
+                    <option value="bodyweight">Bodyweight</option>
+                    <option value="timed">Timed (seconds)</option>
+                    <option value="distance">Distance (km and time)</option>
+                  </select>
+                  <button type="button" id="new-exercise-add">Add</button>
+                  <button type="button" id="new-exercise-cancel" class="secondary">Cancel</button>
+                </div>
+
+                <p id="coach-tip" class="coach-tip" hidden></p>
+
+                <table class="sets">
+                  <thead>
+                    <tr><th>Set</th><th id="weight-head">Weight (kg)</th><th id="amount-head">Reps</th><th id="plates-head">Plates</th></tr>
+                  </thead>
+                  <tbody id="sets-body">
+                    <tr>
+                      <td class="set-number">1</td>
+                      <td><input type="number" class="weight" min="0" max="500" step="any" aria-label="Weight in kg for set 1"></td>
+                      <td><input type="number" class="reps" min="1" max="100" aria-label="Reps for set 1"></td>
+                      <td class="plates-cell"><div class="plates"></div><span class="plates-text"></span></td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <div class="form-foot">
+                  <button type="button" id="add-set" class="secondary">+ Add set</button>
+                  <div class="row-end">
+                    <span id="set-summary" class="muted num" aria-live="polite"></span>
+                    <button type="submit">Save workout</button>
+                  </div>
+                </div>
+              </form>
+
+              <section class="card" id="today-card">
+                <div class="card-head">
+                  <h2 id="today-title">Today so far</h2>
+                  <a id="today-edit" href="history.html">Edit</a>
+                </div>
+                <ul id="today-list" class="mini-list">
+                  <li><span>Bench press</span><span>3 × 8 at 57.5 kg</span></li>
+                  <li><span>Shoulder press</span><span>3 × 8 at 35 kg</span></li>
+                </ul>
+                <p id="today-total" class="today-total muted num">6 sets · 2,220 kg lifted</p>
+              </section>
+            </div>
+
+            <div class="stack" id="side-panels">
+              <section class="card">
+                <div class="card-head">
+                  <h2>Last time</h2>
+                  <a href="history.html">History</a>
+                </div>
+                <p id="last-time-title" class="muted" style="margin-bottom:12px">Bench press on Fri 13 Nov</p>
+                <ul id="last-time-list" class="mini-list">
+                  <li><span>Set 1</span><span>8 reps at 57.5 kg</span></li>
+                  <li><span>Set 2</span><span>8 reps at 57.5 kg</span></li>
+                  <li><span>Set 3</span><span>8 reps at 57.5 kg</span></li>
+                </ul>
+              </section>
+
+              <section class="card">
+                <div class="card-head">
+                  <h2 id="best-title">Best bench press</h2>
+                  <a href="bests.html">All bests</a>
+                </div>
+                <div class="side-figure">
+                  <span id="best-figure" class="figure">60<small>kg</small></span>
+                  <span id="best-barbell" data-barbell="60"></span>
+                </div>
+                <p id="best-date" class="muted">Lifted on Mon 9 Nov. Heaviest set of each bench press workout:</p>
+                <ul id="best-history" class="mini-list best-history">
+                  <li><span>Fri 13 Nov</span><span>57.5 kg</span></li>
+                  <li><span>Mon 9 Nov</span><span>60 kg</span></li>
+                  <li><span>Wed 4 Nov</span><span>50 kg</span></li>
+                </ul>
+              </section>
+            </div>
           </div>
-
-          <div class="stack" id="side-panels">
-            <section class="card">
-              <div class="card-head">
-                <h2>Last time</h2>
-                <a href="history.html">History</a>
-              </div>
-              <p id="last-time-title" class="muted" style="margin-bottom:12px">Bench press on Fri 13 Nov</p>
-              <ul id="last-time-list" class="mini-list">
-                <li><span>Set 1</span><span>8 reps at 57.5 kg</span></li>
-                <li><span>Set 2</span><span>8 reps at 57.5 kg</span></li>
-                <li><span>Set 3</span><span>8 reps at 57.5 kg</span></li>
-              </ul>
-            </section>
-
-            <section class="card">
-              <div class="card-head">
-                <h2 id="best-title">Best bench press</h2>
-                <a href="bests.html">All bests</a>
-              </div>
-              <div class="side-figure">
-                <span id="best-figure" class="figure">60<small>kg</small></span>
-                <span id="best-barbell" data-barbell="60"></span>
-              </div>
-              <p id="best-date" class="muted">Lifted on Mon 9 Nov. Heaviest set of each bench press workout:</p>
-              <ul id="best-history" class="mini-list best-history">
-                <li><span>Fri 13 Nov</span><span>57.5 kg</span></li>
-                <li><span>Mon 9 Nov</span><span>60 kg</span></li>
-                <li><span>Wed 4 Nov</span><span>50 kg</span></li>
-              </ul>
-            </section>
-          </div>
-        </div>
+        </details>
 
       </main>
     </div>

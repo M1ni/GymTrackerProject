@@ -262,10 +262,6 @@ a {
   background: var(--active);
 }
 
-.menu .short {
-  display: none;
-}
-
 .menu svg {
   width: 16px;
   height: 16px;
@@ -806,12 +802,9 @@ tbody tr {
   font-size: 13px;
 }
 
-/* "No exercises yet" on the Log page */
+/* "No exercises yet" on the Today page */
 .empty-start {
-  margin-bottom: 20px;
-  padding: 16px;
-  background: var(--ground);
-  border-radius: var(--radius-control);
+  margin-bottom: var(--gap);
 }
 
 .empty-start-actions {
@@ -1565,14 +1558,6 @@ tbody tr {
 
   .form-foot .row-end {
     width: 100%;
-  }
-
-  .menu .long {
-    display: none;
-  }
-
-  .menu .short {
-    display: inline;
   }
 
   .sets td {
@@ -3348,4 +3333,316 @@ body.session-open {
 
 .session-summary .session-share + .session-next {
   margin-top: 10px;
+}
+
+/* ---------- Today page: More, logging by hand, and the questions for a new account ---------- */
+
+/* More: everything besides the big button, in a small menu */
+.more-menu {
+  position: relative;
+}
+
+.more-menu summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--raised);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.more-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.more-menu summary::after,
+.quick-log > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.more-menu[open] summary::after,
+.quick-log[open] > summary::after {
+  transform: translateY(1px) rotate(225deg);
+}
+
+.more-menu summary:hover {
+  background: var(--raised-hover);
+}
+
+.more-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: 250px;
+  max-width: calc(100vw - 32px);
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+.more-group {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.more-list button,
+.more-list a {
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+  min-height: 42px;
+  padding: 8px 12px;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--text);
+  text-align: left;
+  text-decoration: none;
+  background: none;
+  border-radius: var(--radius-control);
+}
+
+.more-list a {
+  display: flex;
+  align-items: center;
+}
+
+.more-list button:hover,
+.more-list a:hover {
+  background: var(--hover);
+}
+
+/* Logging by hand: a quiet line that opens the form */
+.quick-log > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  margin: 4px 0 var(--gap);
+  padding: 6px 0;
+  font-size: 15px;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+}
+
+.quick-log > summary::-webkit-details-marker {
+  display: none;
+}
+
+.quick-log > summary:hover {
+  color: var(--text);
+}
+
+/* The questions for a new account */
+.onboarding {
+  max-width: 640px;
+  margin: 0 auto var(--gap);
+  padding: 28px;
+}
+
+.onboarding-step {
+  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.onboarding h1 {
+  margin-bottom: 8px;
+}
+
+.onboarding h2 {
+  margin: 22px 0 12px;
+  font-size: 19px;
+}
+
+.onboarding h1 + .onboarding-lead + h2 {
+  margin-top: 26px;
+}
+
+.onboarding .onboarding-step + h2 {
+  margin-top: 0;
+}
+
+.onboarding-lead {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.choice-list {
+  display: grid;
+  gap: 10px;
+}
+
+.choice {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  height: auto;
+  padding: 16px 18px;
+  text-align: left;
+  color: var(--text);
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+}
+
+.choice:hover {
+  background: var(--hover);
+  border-color: var(--text);
+}
+
+.choice strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.choice span {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.choice:disabled {
+  background: var(--surface);
+  opacity: 0.6;
+}
+
+.choice-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.choice-check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: none;
+}
+
+.onboarding-day {
+  margin-top: 18px;
+  padding: 16px 18px;
+  background: var(--ground);
+  border-radius: var(--radius-control);
+}
+
+.onboarding-day p + p {
+  margin-top: 4px;
+}
+
+.onboarding-day strong {
+  font-size: 17px;
+}
+
+.onboarding-tip {
+  margin-top: 14px;
+  font-size: 14px;
+}
+
+.onboarding-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.onboarding-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-top: 20px;
+  font-size: 14px;
+}
+
+/* Plan and Exercises: two parts of the Plan tab, with a switch at the top */
+.sub-nav {
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: 18px;
+  padding: 4px;
+  background: var(--raised);
+  border-radius: var(--radius-control);
+}
+
+.sub-nav a {
+  padding: 7px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.sub-nav a:hover {
+  color: var(--text);
+}
+
+.sub-nav a[aria-current="page"] {
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+@media (max-width: 600px) {
+  .onboarding {
+    padding: 22px 18px;
+  }
+
+  .onboarding-actions button {
+    flex: 1 1 auto;
+  }
+
+  .hero-actions .more-menu summary {
+    padding: 0 14px;
+  }
+
+  /* On a phone the menu opens under both buttons, as wide as they are */
+  .hero-actions {
+    position: relative;
+  }
+
+  .hero-actions .more-menu {
+    position: static;
+  }
+
+  .hero-actions .more-list {
+    left: 0;
+    right: 0;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+.onboarding-foot .text-button {
+  justify-content: flex-start;
+  text-align: left;
 }

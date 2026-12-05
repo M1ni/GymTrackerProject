@@ -60,7 +60,7 @@ export function openSheet(title, items, exercises, date = today()) {
   body.innerHTML = `
     <p class="muted notes-intro">Put this in the Notes app on your phone. After each set, write what you did, e.g. <strong>60 x 10</strong>
       (just the reps for bodyweight exercises, the seconds for timed ones, and the km and time for a run, e.g. <strong>5 km 27:30</strong>). After the workout, take a screenshot and
-      use <strong>Import from notes</strong> on the Log page.</p>
+      use <strong>Import from notes</strong> under More on the Today page.</p>
     <textarea class="sheet-text" readonly rows="${Math.min(18, text.split("\n").length)}" aria-label="The notes sheet">${escapeHtml(text)}</textarea>
     <div class="notes-actions">
       <button type="button" data-copy>Copy</button>

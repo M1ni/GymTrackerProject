@@ -1,4 +1,7 @@
-// Code for the Log workout page (F3: log a workout).
+// Code for the Today page (log.html, F3: log a workout).
+// The main way to train is workout mode (session.js), started with the big button at the top.
+// Logging sets by hand, and past workouts, is folded away below it. A new account is first
+// asked two questions to get a plan (onboarding.js).
 import { whenLoggedIn, showNotice } from "./page.js";
 import { isConfigured } from "./firebase.js";
 import { Exercise, COMMON_EXERCISES, kindOf, tidyName } from "./exercise.js";
@@ -16,6 +19,7 @@ import { suggestion } from "./coach.js";
 import { openSession, sessionClock } from "./session.js";
 import { recapToday } from "./recap.js";
 import { addDemoData } from "./demo.js";
+import { showOnboarding, onboardingDone } from "./onboarding.js";
 
 const MAX_REPS = 100;
 const MAX_SECONDS = 3600;
@@ -54,6 +58,12 @@ const sidePanels = document.getElementById("side-panels");
 const savedCard = document.getElementById("saved-today");
 const savedSelect = document.getElementById("saved-select");
 const savedItems = document.getElementById("saved-items");
+const onboardingCard = document.getElementById("onboarding");
+const heroCard = document.getElementById("today-hero");
+const quickLog = document.getElementById("quick-log");
+const moreMenu = document.getElementById("more-menu");
+const moreSaved = document.getElementById("more-saved");
+const planSheetButton = document.getElementById("plan-sheet");
 const hero = {
   date: document.getElementById("hero-date"),
   title: document.getElementById("hero-title"),
@@ -368,21 +378,23 @@ addCommonButton.addEventListener("click", async () => {
 });
 
 // An empty account can be filled with sample workouts, to look around or to show GymTrack
-document.getElementById("add-demo").addEventListener("click", async (event) => {
+async function addDemo(button) {
   if (!uid) {
     showNotice("Preview mode: Firebase is not set up yet, so nothing is saved.");
     return;
   }
   if (!confirm("Fill this account with 12 weeks of sample workouts, body weight and a plan? Use it for an account made for trying GymTrack: the samples are saved like real workouts.")) return;
-  event.target.disabled = true;
+  button.disabled = true;
   try {
     await addDemoData(uid, today(), exercises);
     window.location.reload();
   } catch (error) {
-    event.target.disabled = false;
+    button.disabled = false;
     showNotice("Could not add the sample workouts. Check your internet connection and try again.");
   }
-});
+}
+
+document.getElementById("add-demo").addEventListener("click", (event) => addDemo(event.target));
 
 // ---------- The side panels: last time and best ----------
 
@@ -471,7 +483,7 @@ savedSelect.addEventListener("change", updateSavedCard);
 // ---------- Notes: a sheet to fill in on your phone, and reading it back ----------
 
 // The plan's day (or the saved workout) as a sheet for the phone's Notes app
-document.getElementById("plan-sheet").addEventListener("click", () => {
+planSheetButton.addEventListener("click", () => {
   if (!shownDay) return;
   openSheet(`Day ${shownDay.number} · ${shownDay.title}`,
     shownDay.exercises.map(([name, target]) => ({ name, target })), exercises, dateInput.value || today());
@@ -647,7 +659,9 @@ function updateHero() {
     hero.title.textContent = loggedNames ? "Training today" : "Ready to train?";
     hero.note.textContent = loggedNames
       ? `${plural(loggedNames, "exercise")} and ${plural(logged.sets.length, "set")} so far.`
-      : "Pick an exercise and add your sets. Or choose a plan, and GymTrack tells you what to do each day.";
+      : exercises.length
+        ? "Start a workout and add exercises as you go. Or choose a plan, and GymTrack tells you what to do each day."
+        : "Add some exercises first, or choose a plan: its exercises are added for you.";
     hero.start.textContent = loggedNames ? "Keep training" : "Start a workout";
     hero.start.hidden = exercises.length === 0;
     heroAction = () => startSession("Workout", []);
@@ -683,6 +697,7 @@ function updateHero() {
     <div><dt>Streak</dt><dd>${streak ? plural(streak, "week") : "—"}</dd></div>
     <div><dt>Last workout</dt><dd>${lastDate ? agoText(lastDate, now) : "None yet"}</dd></div>`;
   updateRecap();
+  updateMoreMenu();
 }
 
 // Workout mode (session.js): one exercise at a time, set by set, with a rest timer
@@ -760,6 +775,95 @@ hero.start.addEventListener("click", async () => {
   }
   await heroAction();
 });
+
+// ---------- More: everything besides the big button ----------
+
+// Your saved workouts (to start one), and the notes sheet of the plan's day
+function updateMoreMenu() {
+  moreSaved.hidden = savedWorkouts.length === 0;
+  moreSaved.innerHTML = savedWorkouts
+    .map((w, i) => `<button type="button" data-start-saved="${i}">Start “${escapeHtml(w.name)}”</button>`)
+    .join("");
+  moreSaved.querySelectorAll("button[data-start-saved]").forEach((button) => {
+    const workout = savedWorkouts[Number(button.dataset.startSaved)];
+    button.addEventListener("click", () => startSession(workout.name, workout.items.map((item) => [item.name, item.target])));
+  });
+  planSheetButton.hidden = !shownDay;
+  if (shownDay) {
+    const isToday = plan && plan.dayOn(dateInput.value || today());
+    planSheetButton.textContent = `${isToday ? "Today's" : "Next"} workout as a notes sheet`;
+  }
+}
+
+// The menu closes after a choice, and when you tap anywhere else
+moreMenu.addEventListener("click", (event) => {
+  if (event.target.closest(".more-list button, .more-list a")) moreMenu.open = false;
+});
+document.addEventListener("click", (event) => {
+  if (moreMenu.open && !moreMenu.contains(event.target)) moreMenu.open = false;
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && moreMenu.open) {
+    moreMenu.open = false;
+    moreMenu.querySelector("summary").focus();
+  }
+});
+
+// ---------- Logging by hand: folded away, and open next time once you open it ----------
+
+const QUICK_LOG = "gymtrack-quick-log";
+try {
+  quickLog.open = localStorage.getItem(QUICK_LOG) === "open";
+} catch (error) {
+  // no storage: it starts folded
+}
+quickLog.addEventListener("toggle", () => {
+  try {
+    localStorage.setItem(QUICK_LOG, quickLog.open ? "open" : "closed");
+  } catch (error) {
+    // no storage
+  }
+});
+
+document.getElementById("log-past").addEventListener("click", () => {
+  quickLog.open = true;
+  form.scrollIntoView({ behavior: "smooth", block: "start" });
+  dateInput.focus({ preventScroll: true });
+});
+
+// ---------- A new account: two questions to get a plan ----------
+
+// Which parts of the page show: the questions for a new account, or the usual Today page
+function updateLayout() {
+  const asking = !onboardingCard.hidden;
+  heroCard.hidden = asking;
+  quickLog.hidden = asking;
+  emptyStart.hidden = asking || exercises.length > 0;
+  if (asking) document.getElementById("recap").hidden = true;
+}
+
+function startOnboarding() {
+  showOnboarding(onboardingCard, {
+    uid,
+    today: today(),
+    exercises,
+    onPlan(chosen, added) {
+      plan = chosen;
+      added.forEach(addToList);
+      fillExerciseList();
+      exerciseChanged();
+    },
+    onFinish(start) {
+      updateLayout();
+      updateToday();
+      updatePlanCard();
+      if (start) hero.start.click();
+    },
+    onDemo: addDemo,
+    onError: (text) => showNotice(text)
+  });
+  updateLayout();
+}
 
 // ---------- Today so far ----------
 
@@ -954,11 +1058,15 @@ whenLoggedIn(async (user, again) => {
     exerciseChanged();
     updateToday();
     updatePlanCard();
+    // A new account (nothing saved yet) is asked two questions first
+    if (!again && !plan && exercises.length === 0 && history.workouts.length === 0 && !onboardingDone(uid)) {
+      startOnboarding();
+    }
   } catch (error) {
     // Hide the sample data in the page, and say what happened
     planCard.hidden = true;
     savedCard.hidden = true;
-    hero.title.textContent = "Log a workout";
+    hero.title.textContent = "Today";
     hero.note.textContent = "";
     [hero.start, hero.progress, hero.week, hero.stats].forEach((part) => { part.hidden = true; });
     todayCard.hidden = true;
