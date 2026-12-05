@@ -283,16 +283,21 @@ test("3. register a new account", async () => {
   await page.fill("#password", "secret123");
   await page.click("#submit-button");
 
-  // A new account is asked to pick a plan first, and can skip it
-  await arriveAt(page, "plan.html");
-  await waitForReady(page);
-  assert.equal(await page.locator("#user-email").innerText(), "andrew@example.com");
-  assert.equal(await page.locator("h1").innerText(), "Welcome to GymTrack");
-  assert.equal(await page.locator("#programme-list li").count(), 4, "the popular programmes");
-  await page.screenshot({ path: join(SCREENSHOTS, "welcome-plan.png"), fullPage: true });
-  await page.click("#skip-plan");
+  // A new account lands on Today, which asks two questions to make a plan. It can be skipped.
   await arriveAt(page, "log.html");
   await waitForReady(page);
+  assert.equal(await page.locator("#user-email").innerText(), "andrew@example.com");
+  assert.equal(await page.title(), "Today - GymTrack");
+  assert.equal(await page.locator("#onboarding h1").innerText(), "Welcome to GymTrack");
+  assert.equal(await page.locator("#today-hero").isVisible(), false, "only the questions show");
+  await page.screenshot({ path: join(SCREENSHOTS, "welcome.png"), fullPage: true });
+  await page.getByRole("button", { name: "Skip, I will set it up myself" }).click();
+  assert.equal(await page.locator("#onboarding").isVisible(), false);
+  assert.equal(await page.locator("#today-hero").isVisible(), true);
+
+  // Skipped once, it does not come back
+  await open(page, "log.html");
+  assert.equal(await page.locator("#onboarding").isVisible(), false);
 
   // Already logged in: the log in page goes straight to Log workout
   await page.goto(base + "index.html");
@@ -301,6 +306,12 @@ test("3. register a new account", async () => {
 });
 
 test("4. a new account is shown how to start", async () => {
+  // Logging by hand is folded away under the Today card, and stays open once opened
+  assert.equal(await page.locator("#workout-form").isVisible(), false);
+  await page.click("#quick-log > summary");
+  assert.equal(await page.locator("#workout-form").isVisible(), true);
+  await open(page, "log.html");
+  assert.equal(await page.locator("#workout-form").isVisible(), true, "still open after a reload");
   assert.deepEqual(await page.$eval("#workout-exercise", (select) => [...select.options].map((o) => o.text)), ["No exercises yet"]);
   assert.equal(await page.locator("#empty-start").isVisible(), true, "the No exercises yet box");
   assert.equal(await page.getByRole("button", { name: "Add the common exercises" }).isVisible(), true);
@@ -776,7 +787,7 @@ test("24. a second user sees none of the first user's data, and names are never 
 
   await page.fill("#email", "bogdan@example.com");
   await page.click("#submit-button");
-  await arriveAt(page, "plan.html");
+  await arriveAt(page, "log.html");
   await open(page, "history.html");
   assert.equal(await page.locator("#subtitle").innerText(), "0 workouts");
 
@@ -903,7 +914,7 @@ test("27. Use this plan saves it and adds its exercises", async () => {
   await page.selectOption("#plan-days", "3");
   await page.click("#plan-form button");
   const message = await noticeAfter(page, () => page.getByRole("button", { name: "Use this plan" }).click());
-  assert.equal(message.text, "This is now your plan. 6 of its exercises were added to your list. The Log page shows what to do each day.");
+  assert.equal(message.text, "This is now your plan. 6 of its exercises were added to your list. The Today page shows what to do each day.");
   await page.screenshot({ path: join(SCREENSHOTS, "plan-saved.png"), fullPage: true });
   assert.match(await page.locator(".plan-saved").innerText(), /This is your plan/);
   const settings = Object.entries((await fakeData(page)).docs).find(([path]) => path.endsWith("/settings/plan"));
@@ -998,6 +1009,7 @@ test("30. phone size: the new parts fit too, also on small phones", async () => 
   await copyDataTo(phone);
   const tooWide = () => phone.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   await open(phone, "log.html");
+  await phone.click("#quick-log > summary");
   await phone.click("#new-exercise-button");
   assert.ok(await phone.locator("#plan-today").isVisible());
   assert.ok(await tooWide() <= 0, `Log page with the plan and + New is ${await tooWide()}px too wide`);
@@ -1018,6 +1030,11 @@ test("30. phone size: the new parts fit too, also on small phones", async () => 
       await open(phone, file);
       assert.ok(await tooWide() <= 0, `${file} is ${await tooWide()}px too wide at ${width}px`);
     }
+    // The More menu on Today stays on the screen
+    await open(phone, "log.html");
+    await phone.click("#more-menu > summary");
+    const menu = await phone.locator(".more-list").boundingBox();
+    assert.ok(menu.x >= 0 && menu.x + menu.width <= width, `the More menu sticks out at ${width}px`);
   }
   await phone.context().close();
 });
@@ -1039,8 +1056,9 @@ test("32. a new account adds the common exercises in one click", async () => {
   await page.fill("#email", "chris@example.com");
   await page.fill("#password", "secret123");
   await page.click("#submit-button");
-  await arriveAt(page, "plan.html");
-  await open(page, "log.html");
+  await arriveAt(page, "log.html");
+  await waitForReady(page);
+  await page.getByRole("button", { name: "Skip, I will set it up myself" }).click();
 
   const added = await noticeAfter(page, () => page.getByRole("button", { name: "Add the common exercises" }).click());
   assert.equal(added.text, "Added 10 common exercises. Pick one and log your first set.");
@@ -1056,7 +1074,7 @@ test("32. a new account adds the common exercises in one click", async () => {
   await page.fill("#email", "dana@example.com");
   await page.fill("#password", "secret123");
   await page.click("#submit-button");
-  await arriveAt(page, "plan.html");
+  await arriveAt(page, "log.html");
   await open(page, "exercises.html");
   await page.getByRole("button", { name: "add the 10 common ones" }).click();
   await page.locator("#exercise-list tr").nth(9).waitFor();
@@ -1089,7 +1107,7 @@ test("32b. My workouts: build one, save a plan day, use it on the Log page, dele
 
   // Saving it
   const saved = await noticeAfter(page, () => page.click(save));
-  assert.deepEqual(saved, { text: "Saved Push day. Pick it on the Log page when you train.", good: true });
+  assert.deepEqual(saved, { text: "Saved Push day. Start it from More on the Today page.", good: true });
   assert.equal(clean(await page.locator("#saved-list li").first().innerText()), "Push day Bench press 4 × 10 · Plank 3 × 30 seconds Delete");
   assert.equal(await page.inputValue("#builder-name"), "", "the builder starts again");
   const doc = Object.entries((await fakeData(page)).docs).find(([path]) => path.includes("/savedWorkouts/"))[1];
@@ -1106,7 +1124,7 @@ test("32b. My workouts: build one, save a plan day, use it on the Log page, dele
   await page.selectOption("#plan-days", "3");
   await page.click("#plan-form button");
   const day = await noticeAfter(page, () => page.getByRole("button", { name: "Save as my workout" }).first().click());
-  assert.equal(day.text, "Saved Day 1 · Full body A to My workouts. Pick it on the Log page when you train.");
+  assert.equal(day.text, "Saved Day 1 · Full body A to My workouts. Start it from More on the Today page.");
   assert.deepEqual(await page.locator("#saved-list strong").allInnerTexts(), ["Day 1 · Full body A", "Push day"]);
   await page.screenshot({ path: join(SCREENSHOTS, "my-workouts.png"), fullPage: true });
 
@@ -1443,7 +1461,7 @@ test("32g. the app on the phone: it can be installed, opens offline, and the res
     // No connection: the app still opens
     await context.setOffline(true);
     await later.goto(base + "log.html");
-    assert.equal(await later.title(), "Log a workout - GymTrack");
+    assert.equal(await later.title(), "Today - GymTrack");
     await context.close();
   } finally {
     await appBrowser.close();
@@ -1465,8 +1483,8 @@ test("32g. the app on the phone: it can be installed, opens offline, and the res
 test("32h. an empty account can be filled with sample workouts, for trying GymTrack", async () => {
   const tab = await seededWindow({});
   await open(tab, "log.html");
-  assert.equal(await tab.locator("#empty-start").isVisible(), true);
-  await tab.getByRole("button", { name: "Fill this account with 12 weeks of sample workouts" }).click();
+  assert.equal(await tab.locator("#onboarding").isVisible(), true, "an empty account is asked about a plan first");
+  await tab.getByRole("button", { name: "Just looking? Fill this account with sample workouts" }).click();
   assert.match(dialogs.at(-1), /^Fill this account with 12 weeks of sample workouts/);
   await tab.waitForFunction(() => document.getElementById("hero-title")?.textContent === "Day 3 · Pull");
   await waitForReady(tab);
@@ -1477,6 +1495,49 @@ test("32h. an empty account can be filled with sample workouts, for trying GymTr
   assert.ok(await tab.locator("#calendar-box rect[data-date]:not(.heat-0)").count() >= 30);
   await open(tab, "bests.html");
   await tab.screenshot({ path: join(SCREENSHOTS, "sample-account.png"), fullPage: true });
+  await tab.context().close();
+});
+
+test("32i. a new account answers two questions, gets its plan and starts its first workout", async () => {
+  const tab = await seededWindow({});
+  await open(tab, "log.html");
+  assert.equal(await tab.locator("#onboarding .onboarding-step").innerText(), "STEP 1 OF 3");
+  await tab.getByRole("button", { name: /^Get stronger/ }).click();
+  assert.equal(await tab.locator("#onboarding h2").innerText(), "How many days a week can you train?");
+  // Back goes to the goal again
+  await tab.getByRole("button", { name: "Back" }).click();
+  await tab.getByRole("button", { name: /^Build muscle/ }).click();
+  await tab.getByLabel("I have trained regularly for 6 months or more").check();
+  await tab.getByRole("button", { name: /^3 days a week/ }).click();
+  await tab.locator("#onboarding[data-step='3']").waitFor();
+  assert.equal(await tab.locator("#onboarding h2").innerText(), "Your plan is ready: Push, legs, pull");
+  assert.match(await tab.locator("#onboarding").innerText(), /3 days a week, intermediate level/);
+  assert.match(await tab.locator(".onboarding-day").innerText(), /Today\s+Day 3 · Pull\s+Deadlift, Barbell row, Lat pulldown, Biceps curls/i);
+  const state = await fakeData(tab);
+  assert.deepEqual(state.docs["users/c1/settings/plan"], { goal: "Build muscle", level: "Intermediate", days: 3 });
+  const names = Object.entries(state.docs).filter(([path]) => path.startsWith("users/c1/exercises/")).map(([, e]) => e.name);
+  assert.equal(names.length, 12, "the plan's exercises were added");
+  await tab.screenshot({ path: join(SCREENSHOTS, "plan-ready.png"), fullPage: true });
+
+  // Start: workout mode opens on today's first exercise
+  await tab.getByRole("button", { name: "Start your first workout" }).click();
+  await tab.waitForSelector("#session:not([hidden]) .session-exercise");
+  assert.match(await tab.locator("#session").innerText(), /Deadlift/);
+  await tab.click(".session-close");
+
+  // Next time: the usual Today page, with the plan's day
+  await open(tab, "log.html");
+  assert.equal(await tab.locator("#onboarding").isVisible(), false);
+  assert.equal(await tab.locator("#hero-title").innerText(), "Day 3 · Pull");
+
+  // More: the other ways to start, in a small menu that closes after a choice
+  assert.equal(await tab.locator(".more-list").isVisible(), false);
+  await tab.click("#more-menu > summary");
+  assert.deepEqual(await tab.locator(".more-list > :is(button, a):visible").allInnerTexts(),
+    ["Log sets by hand, or a past workout", "Today's workout as a notes sheet", "Import from notes", "Change your plan"]);
+  await tab.getByRole("button", { name: "Log sets by hand, or a past workout" }).click();
+  assert.equal(await tab.locator(".more-list").isVisible(), false);
+  assert.equal(await tab.locator("#workout-form").isVisible(), true, "it opens the form");
   await tab.context().close();
 });
 
