@@ -152,7 +152,7 @@ async function arriveAt(tab, file) {
       await tab.waitForLoadState("load");
       return;
     } catch (error) {
-      if (!/ERR_ABORTED|detached|interrupted|canceled/.test(String(error))) throw error;
+      if (!/ERR_ABORTED|NS_BINDING_ABORTED|detached|interrupted|canceled/.test(String(error))) throw error;
     }
   }
 }
