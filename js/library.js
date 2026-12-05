@@ -13,6 +13,16 @@ export const CREDIT = 'Photos and steps from <a href="https://github.com/yuhonas
 // remember their own library ID instead (Exercise.libraryId).
 export const LIBRARY_IDS = {
   "squat": "Barbell_Squat",
+  "incline bench press": "Barbell_Incline_Bench_Press_-_Medium_Grip",
+  "close-grip bench press": "Close-Grip_Barbell_Bench_Press",
+  "t-bar row": "T-Bar_Row_with_Handle",
+  "hack squat": "Hack_Squat",
+  "cable crossovers": "Cable_Crossover",
+  "hanging leg raises": "Hanging_Leg_Raise",
+  "sit-ups": "3_4_Sit-Up",
+  "seated calf raises": "Seated_Calf_Raise",
+  "concentration curls": "Concentration_Curls",
+  "straight-arm pulldown": "Straight-Arm_Pulldown",
   "bench press": "Barbell_Bench_Press_-_Medium_Grip",
   "deadlift": "Barbell_Deadlift",
   "shoulder press": "Standing_Military_Press",

@@ -13,6 +13,17 @@ export class TrainingPlan {
     this.tip = tip;
     // schedule: one entry per training day, e.g. { day: "Mon", title: "Push", exercises: [["Bench press", "3 × 10"], ...] }
     this.schedule = schedule;
+    // Most plans follow the days of the week. A rotation plan (e.g. Mike Mentzer's) does its workouts
+    // in turn instead, one every few days: every is the number of days from one workout to the next,
+    // and start is the date of its first workout (saved when you choose it).
+    this.every = null;
+    this.start = null;
+  }
+
+  // How often you train, e.g. "3 days a week", "Every 4 days" or "Once a week"
+  howOften() {
+    if (!this.every) return `${this.daysPerWeek} days a week`;
+    return this.every === 7 ? "Once a week" : `Every ${this.every} days`;
   }
 
   // Finds the plan that matches the user's choices (FR9).
@@ -24,7 +35,7 @@ export class TrainingPlan {
 
   // A popular programme by its ID, e.g. "push-pull-legs", or undefined
   static programme(id) {
-    return PROGRAMMES.find((plan) => plan.id === id);
+    return PROGRAMMES.concat(LEGEND_PROGRAMMES).find((plan) => plan.id === id);
   }
 
   // The plan this user chose with "Use this plan", or null if they have not chosen one.
@@ -33,14 +44,19 @@ export class TrainingPlan {
     if (!saved) {
       return null;
     }
-    return (saved.id ? TrainingPlan.programme(saved.id) : TrainingPlan.findPlan(saved.goal, saved.level, saved.days)) || null;
+    const plan = (saved.id ? TrainingPlan.programme(saved.id) : TrainingPlan.findPlan(saved.goal, saved.level, saved.days)) || null;
+    if (plan && plan.every) plan.start = saved.start || null;
+    return plan;
   }
 
   // Remembers this plan for the user. The Log page then shows each day's exercises.
   // A popular programme is saved by its ID; our own plans by the three choices.
-  async use(uid) {
+  // A rotation plan starts on the day you choose it (today, unless another date is given).
+  async use(uid, today) {
     const data = this.id ? { id: this.id } : { goal: this.goal, level: this.level, days: this.daysPerWeek };
+    if (this.every) data.start = today;
     await Database.set(`users/${uid}/settings/plan`, data);
+    if (this.every) this.start = today;
   }
 
   // Forgets the user's plan.
@@ -51,13 +67,23 @@ export class TrainingPlan {
   // The training day on a date ("YYYY-MM-DD"), e.g. { number: 2, day: "Wed", title: "Legs", exercises },
   // or null if it is a rest day.
   dayOn(date) {
+    if (this.every) {
+      // A rotation: workout 1 on the start date, workout 2 "every" days later, and so on, round and round
+      const start = this.start || date;
+      const gap = Math.round((Date.parse(date) - Date.parse(start)) / 86400000);
+      if (gap < 0 || gap % this.every !== 0) return null;
+      const index = (gap / this.every) % this.schedule.length;
+      return { number: index + 1, date, ...this.schedule[index] };
+    }
     const index = this.schedule.findIndex((d) => d.day === weekday(date));
     return index === -1 ? null : { number: index + 1, date, ...this.schedule[index] };
   }
 
   // The first training day after a date (for rest days: "Next: Wed, Day 2")
   nextDay(date) {
-    for (let i = 1; i <= 7; i++) {
+    const start = this.every && this.start && date < this.start ? this.start : null;
+    if (start) return this.dayOn(start);
+    for (let i = 1; i <= (this.every || 7); i++) {
       const day = this.dayOn(addDays(date, i));
       if (day) {
         return day;
@@ -164,3 +190,106 @@ export const PROGRAMMES = [
       { day: "Fri", title: "Full body C", exercises: [["Push-ups", "3 × 12"], ["Bodyweight squats", "3 × 20"], ["Mountain climbers", "3 × 20"], ["Plank", "3 × 40 seconds"]] }
     ])
 ];
+
+// ---------- Programmes of famous bodybuilders ----------
+// Mike Mentzer's "Heavy Duty": one hard set per exercise, then a long rest, because muscles grow
+// while you recover. Written out from his published routines (see the about text of each):
+// the Ideal Routine is from Heavy Duty II: Mind and Body (1996), the Consolidated Routine from his
+// articles and High-Intensity Training the Mike Mentzer Way (2003).
+// Sources: mikementzer.org/heavy-duty-the-ideal-routine/, mikementzer.org/mike-mentzer-consolidated-program/
+
+// A rotation plan: its workouts in turn, one every "every" days (see TrainingPlan.dayOn)
+function rotation(id, name, goal, level, every, about, schedule) {
+  const plan = programme(id, name, goal, level, about, schedule);
+  plan.every = every;
+  plan.daysPerWeek = Math.round((7 / every) * 10) / 10;
+  return plan;
+}
+
+const NEXT = " →"; // go straight to the next exercise, with no rest
+
+const GOLDEN_SIX = [["Squat", "4 × 10"], ["Bench press", "3 × 10"], ["Chin-ups", "3 × as many as you can"],
+  ["Shoulder press", "4 × 10"], ["Biceps curls", "3 × 10"], ["Sit-ups", "3 × as many as you can"]];
+const ARNOLD_CHEST_BACK = [["Bench press", "5 × 6–10"], ["Incline bench press", "5 × 6–10"], ["Dumbbell flyes", "5 × 6–10"],
+  ["Chin-ups", "5 × as many as you can"], ["T-bar row", "5 × 6–10"], ["Seated cable rows", "5 × 6–10"]];
+const ARNOLD_SHOULDERS_ARMS = [["Shoulder press", "5 × 6–10"], ["Lateral raises", "5 × 8–12"], ["Rear delt flyes", "4 × 8–12"],
+  ["Biceps curls", "5 × 6–10"], ["Concentration curls", "4 × 8–10"], ["Close-grip bench press", "5 × 6–10"], ["Triceps pushdowns", "5 × 8–12"]];
+const ARNOLD_LEGS = [["Squat", "5 × 8–12"], ["Leg press", "5 × 8–12"], ["Leg extensions", "5 × 12"], ["Leg curls", "5 × 10"],
+  ["Romanian deadlift", "3 × 10"], ["Calf raises", "10 × 10"]];
+const RONNIE_BACK = [["Deadlift", "4 × 6–12"], ["Barbell row", "4 × 10–12"], ["T-bar row", "3 × 10–12"], ["Dumbbell rows", "3 × 10–12"],
+  ["Biceps curls", "4 × 12"], ["Shoulder press", "4 × 10–12"], ["Lateral raises", "3 × 12"]];
+const RONNIE_LEGS = [["Squat", "5 × 2–12"], ["Leg press", "4 × 12"], ["Hack squat", "3 × 12"], ["Walking lunges", "2 × 20"],
+  ["Leg curls", "4 × 12"], ["Romanian deadlift", "3 × 12"]];
+const RONNIE_CHEST = [["Bench press", "4 × 6–12"], ["Incline bench press", "4 × 6–12"], ["Dumbbell flyes", "3 × 12"],
+  ["Skull crushers", "4 × 12"], ["Triceps pushdowns", "3 × 12"], ["Calf raises", "4 × 12"], ["Seated calf raises", "4 × 12"]];
+const LEVRONE_PUSH = [["Bench press", "4 × 6–8"], ["Incline bench press", "4 × 6–8"], ["Cable crossovers", "3 × 12–15"],
+  ["Shoulder press", "4 × 6–8"], ["Lateral raises", "3 × 12–15"], ["Skull crushers", "4 × 6–8"]];
+const LEVRONE_LEGS = [["Squat", "4 × 6–8"], ["Hack squat", "4 × 6–8"], ["Leg press", "3 × 8–10"], ["Leg curls", "4 × 8–10"],
+  ["Calf raises", "4 × 10–12"], ["Hanging leg raises", "3 × 15"]];
+const LEVRONE_PULL = [["Straight-arm pulldown", "3 × 12–15"], ["T-bar row", "4 × 6–8"], ["Dumbbell rows", "4 × 6–8"],
+  ["Lat pulldown", "3 × 8–10"], ["Biceps curls", "4 × 6–8"], ["Hammer curls", "3 × 10–12"]];
+
+export const LEGEND_PROGRAMMES = [
+  programme("mentzer-beginner", "Mike Mentzer Heavy Duty: beginner", "Build muscle", "Beginner",
+    "Mentzer's advice for beginners: the whole body three times a week, with only one or two sets per exercise. For the first weeks, stop each set one or two reps before you cannot do another, and learn the form. After a few months, move on to the Ideal Routine. (Built on his advice for beginners, not copied from one published workout.)", [
+      { day: "Mon", title: "Whole body A", exercises: [["Squat", "2 × 8–12"], ["Bench press", "2 × 6–10"], ["Lat pulldown", "2 × 6–10"], ["Shoulder press", "1 × 6–10"], ["Biceps curls", "1 × 6–10"], ["Calf raises", "1 × 12–20"]] },
+      { day: "Wed", title: "Whole body B", exercises: [["Leg press", "2 × 10–15"], ["Deadlift", "1 × 5–8"], ["Barbell row", "2 × 6–10"], ["Triceps dips", "1 × 6–10"], ["Calf raises", "1 × 12–20"]] },
+      { day: "Fri", title: "Whole body A", exercises: [["Squat", "2 × 8–12"], ["Bench press", "2 × 6–10"], ["Lat pulldown", "2 × 6–10"], ["Shoulder press", "1 × 6–10"], ["Biceps curls", "1 × 6–10"], ["Calf raises", "1 × 12–20"]] }
+    ]),
+  rotation("mentzer-ideal", "Mike Mentzer Heavy Duty: the Ideal Routine", "Build muscle", "Intermediate", 4,
+    "From his book Heavy Duty II (1996). Four workouts in turn, one every 4 days (rest longer, up to a week, if you stop getting stronger). One all-out set per exercise, to the point where you cannot do another rep. An arrow (→) means: go straight to the next exercise with no rest. The first tires the muscle, the second finishes it. For the lat pulldown, use a close, palms-up grip.", [
+      { title: "Chest and back", exercises: [["Dumbbell flyes", `1 × 6–10${NEXT}`], ["Incline dumbbell press", "1 × 1–3"], ["Lat pulldown", "1 × 6–10"], ["Deadlift", "1 × 5–8"]] },
+      { title: "Legs", exercises: [["Leg extensions", `1 × 8–15${NEXT}`], ["Leg press", "1 × 8–15"], ["Calf raises", "1 × 12–20"]] },
+      { title: "Shoulders and arms", exercises: [["Lateral raises", "1 × 6–10"], ["Rear delt flyes", "1 × 6–10"], ["Biceps curls", "1 × 6–10"], ["Triceps pushdowns", `1 × 6–10${NEXT}`], ["Triceps dips", "1 × 3–5"]] },
+      { title: "Legs again", exercises: [["Leg extensions", `1 × 8–15${NEXT}`], ["Squat", "1 × 8–15"], ["Calf raises", "1 × 12–20"]] }
+    ]),
+  rotation("mentzer-consolidated", "Mike Mentzer Heavy Duty: the Consolidated Routine", "Build muscle", "Advanced", 7,
+    "Mentzer's shortest routine, for advanced lifters who have stopped gaining on more: two workouts of three big exercises, done in turn, with about a week of rest between them (5 to 7 days or more). One all-out set each. For the lat pulldown, use a close, palms-up grip. Mentzer pressed behind the neck; a normal shoulder press is safer for most people.", [
+      { title: "Workout A", exercises: [["Squat", "1 × 8–15"], ["Lat pulldown", "1 × 6–10"], ["Triceps dips", "1 × 6–10"]] },
+      { title: "Workout B", exercises: [["Deadlift", "1 × 5–8"], ["Shoulder press", "1 × 6–10"], ["Calf raises", "1 × 12–20"]] }
+    ]),
+
+  // Arnold Schwarzenegger. The Golden Six is the whole-body routine of his early years, as it is
+  // usually told; the split is the six-day "Arnold split" from The New Encyclopedia of Modern
+  // Bodybuilding (1985). Sets and reps differ a little between the sources that retell them.
+  programme("arnold-golden-six", "Arnold Schwarzenegger: the Golden Six", "Build muscle", "Beginner",
+    "The whole-body routine Arnold is said to have started with: the same six exercises three times a week, with a day of rest in between. Simple, and it works the whole body. Arnold pressed behind the neck and benched with a wide grip; a normal shoulder press and bench press are safer for most people. When you can do every set with good form, add weight.", [
+      { day: "Mon", title: "Golden Six", exercises: GOLDEN_SIX },
+      { day: "Wed", title: "Golden Six", exercises: GOLDEN_SIX },
+      { day: "Fri", title: "Golden Six", exercises: GOLDEN_SIX }
+    ]),
+  programme("arnold-split", "Arnold Schwarzenegger: the Arnold split", "Build muscle", "Advanced",
+    "Arnold's six-day split from his New Encyclopedia of Modern Bodybuilding (1985): chest and back, then shoulders and arms, then legs, and all of it again, so every muscle is trained twice a week. A lot of sets, so it is for lifters with a few years behind them. Rest on Sunday. Arnold did 10 sets for his calves, which were his weak point.", [
+      { day: "Mon", title: "Chest and back", exercises: ARNOLD_CHEST_BACK },
+      { day: "Tue", title: "Shoulders and arms", exercises: ARNOLD_SHOULDERS_ARMS },
+      { day: "Wed", title: "Legs", exercises: ARNOLD_LEGS },
+      { day: "Thu", title: "Chest and back", exercises: ARNOLD_CHEST_BACK },
+      { day: "Fri", title: "Shoulders and arms", exercises: ARNOLD_SHOULDERS_ARMS },
+      { day: "Sat", title: "Legs", exercises: ARNOLD_LEGS }
+    ]),
+
+  // Ronnie Coleman, 8 times Mr. Olympia (1998–2005): his best-known six-day split, as told by
+  // Generation Iron and others. He lifted very heavy on the big exercises (squat and deadlift).
+  programme("ronnie-coleman", "Ronnie Coleman: the 8× Mr. Olympia split", "Build muscle", "Advanced",
+    "Ronnie Coleman won Mr. Olympia 8 times in a row (1998–2005). His best-known split: back, biceps and shoulders, then legs, then chest, triceps and calves, twice a week, with Sunday off. Heavy and a lot of volume: work up in weight over the sets (for example 12, 10, 8, 6 reps). For experienced lifters only, and not to be copied at his weights. \"Yeah buddy, light weight!\"", [
+      { day: "Mon", title: "Back, biceps, shoulders", exercises: RONNIE_BACK },
+      { day: "Tue", title: "Legs", exercises: RONNIE_LEGS },
+      { day: "Wed", title: "Chest, triceps, calves", exercises: RONNIE_CHEST },
+      { day: "Thu", title: "Back, biceps, shoulders", exercises: RONNIE_BACK },
+      { day: "Fri", title: "Legs", exercises: RONNIE_LEGS },
+      { day: "Sat", title: "Chest, triceps, calves", exercises: RONNIE_CHEST }
+    ]),
+
+  // Kevin Levrone, four times runner-up at Mr. Olympia: push, legs, pull, twice a week,
+  // heavy with few reps (6–8) on the main exercises, as Generation Iron describes it.
+  programme("kevin-levrone", "Kevin Levrone: heavy push, legs, pull", "Build muscle", "Advanced",
+    "Kevin Levrone, \"the Maryland Muscle Machine\", grew by going heavy: 6–8 reps on the big exercises and 12–15 on machines and cables, straight sets only, the last set of each exercise to failure, and 1–2 minutes of rest. Push, legs, pull, twice a week, with Thursday off. \"Those lower reps always worked for me.\"", [
+      { day: "Mon", title: "Push", exercises: LEVRONE_PUSH },
+      { day: "Tue", title: "Legs", exercises: LEVRONE_LEGS },
+      { day: "Wed", title: "Pull", exercises: LEVRONE_PULL },
+      { day: "Fri", title: "Push", exercises: LEVRONE_PUSH },
+      { day: "Sat", title: "Legs", exercises: LEVRONE_LEGS },
+      { day: "Sun", title: "Pull", exercises: LEVRONE_PULL }
+    ])
+];
+
