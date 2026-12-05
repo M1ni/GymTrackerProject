@@ -19,6 +19,7 @@ import { suggestion } from "./coach.js";
 import { openSession, sessionClock } from "./session.js";
 import { recapToday } from "./recap.js";
 import { addDemoData } from "./demo.js";
+import { openDemoPicker } from "./demo-dialog.js";
 import { showOnboarding, onboardingDone } from "./onboarding.js";
 
 const MAX_REPS = 100;
@@ -377,21 +378,24 @@ addCommonButton.addEventListener("click", async () => {
   addCommonButton.disabled = false;
 });
 
-// An empty account can be filled with sample workouts, to look around or to show GymTrack
-async function addDemo(button) {
+// An empty account can be filled with sample workouts, to look around or to show GymTrack.
+// answers: the choices from the first questions, if any, to start "make your own" from.
+function addDemo(button, answers = {}) {
   if (!uid) {
     showNotice("Preview mode: Firebase is not set up yet, so nothing is saved.");
     return;
   }
-  if (!confirm("Fill this account with 12 weeks of sample workouts, body weight and a plan? Use it for an account made for trying GymTrack: the samples are saved like real workouts.")) return;
-  button.disabled = true;
-  try {
-    await addDemoData(uid, today(), exercises);
-    window.location.reload();
-  } catch (error) {
-    button.disabled = false;
-    showNotice("Could not add the sample workouts. Check your internet connection and try again.");
-  }
+  openDemoPicker(answers, async (options) => {
+    button.disabled = true;
+    showNotice("Adding the sample workouts…");
+    try {
+      await addDemoData(uid, today(), exercises, options);
+      window.location.reload();
+    } catch (error) {
+      button.disabled = false;
+      showNotice("Could not add the sample workouts. Check your internet connection and try again.");
+    }
+  });
 }
 
 document.getElementById("add-demo").addEventListener("click", (event) => addDemo(event.target));

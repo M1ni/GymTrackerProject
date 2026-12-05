@@ -38,7 +38,7 @@ const DAYS = [
 //   uid, today ("YYYY-MM-DD"), exercises (the user's exercises, so none is added twice)
 //   onPlan(plan, added): the plan was saved, and these exercises were added
 //   onFinish(start): the card is closed; start is true for "Start your first workout"
-//   onDemo(button): "fill this account with sample workouts" was pressed
+//   onDemo(button, answers): "fill this account with sample workouts" was pressed (answers: the choices so far)
 //   onError(text): something could not be saved
 export function showOnboarding(card, options) {
   const answers = { goal: null, level: "Beginner", days: null };
@@ -72,7 +72,7 @@ export function showOnboarding(card, options) {
         stepDays();
       });
     });
-    card.querySelector("[data-demo]").addEventListener("click", (event) => options.onDemo(event.target));
+    card.querySelector("[data-demo]").addEventListener("click", (event) => options.onDemo(event.target, {}));
     card.querySelector(".choice").focus();
   }
 
@@ -132,7 +132,12 @@ export function showOnboarding(card, options) {
         ${today ? '<button type="button" data-start>Start your first workout</button><button type="button" class="secondary" data-later>Later</button>'
           : '<button type="button" data-later>Done</button>'}
       </div>
-      <p class="onboarding-foot"><a href="plan.html">See the whole plan, or pick another one</a></p>`);
+      <p class="onboarding-foot">
+        <a href="plan.html">See the whole plan, or pick another one</a>
+        <button type="button" class="text-button" data-demo>Just trying GymTrack? Add a sample history for this plan</button>
+      </p>`);
+    card.querySelector("[data-demo]").addEventListener("click", (event) =>
+      options.onDemo(event.target, { goal: answers.goal, level: answers.level, days: answers.days }));
     const start = card.querySelector("[data-start]");
     if (start) start.addEventListener("click", () => finish(true));
     card.querySelector("[data-later]").addEventListener("click", () => finish(false));

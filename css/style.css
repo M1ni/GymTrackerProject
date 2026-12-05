@@ -3646,3 +3646,53 @@ body.session-open {
   justify-content: flex-start;
   text-align: left;
 }
+
+/* Fill with sample workouts: the samples, and making your own */
+dialog.demo-dialog {
+  max-width: 560px;
+}
+
+.demo-samples {
+  margin-top: 14px;
+}
+
+.choice .demo-meta,
+.demo-meta {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.choice .demo-meta {
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+.demo-own {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+}
+
+.demo-own h3 {
+  margin-bottom: 12px;
+  font-size: 16px;
+}
+
+.demo-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.demo-own .choice-check {
+  margin-top: 12px;
+}
+
+.demo-own .demo-meta {
+  margin: 14px 0 12px;
+}
+
+.demo-own button[type="submit"] {
+  width: 100%;
+}
