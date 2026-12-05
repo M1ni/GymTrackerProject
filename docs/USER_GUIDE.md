@@ -10,7 +10,7 @@ How to use each part of GymTrack. Everything works the same on a computer and on
 2. A new account answers two questions: **your goal** (build muscle or get stronger) and **how many days a week** you can train. Tick *I have trained regularly for 6 months or more* for the intermediate plans.
 3. **Your plan is ready:** it shows the plan and today's workout. Tap **Start your first workout**, or **Later**. The plan's exercises are added to your list. You can change the plan on the Plan tab at any time.
    - **Skip, I will set it up myself** goes straight to Today. There, **Add the common exercises** fills your list in one click.
-   - Just looking around, or showing GymTrack to someone? **Just looking? Fill this account with sample workouts** adds 12 weeks of sample workouts, body weight and a plan. Use an account made for it: the samples are saved like real workouts.
+   - Just looking around, or showing GymTrack to someone? **Just looking? Fill this account with sample workouts** lets you pick a sample history (*First 3 months*, *Strength block*, *Half a year*, *Back after a break*) or make your own; it adds the workouts, body weight and a plan. Use an account made for it: the samples are saved like real workouts.
 4. Optional: install GymTrack as an app on your phone ([see below](#gymtrack-as-an-app-on-your-phone)).
 
 ## Today: today's workout

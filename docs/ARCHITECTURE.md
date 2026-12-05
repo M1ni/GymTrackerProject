@@ -81,7 +81,7 @@ A **set** in `sets` is one of:
 | localStorage | `gymtrack-recap-hidden` | the last week or month recap you closed |
 | localStorage | `gymtrack-onboarding-done-<uid>` | the first questions of a new account were answered or skipped |
 | localStorage | `gymtrack-quick-log` | whether *Log sets by hand* on the Today page was left open |
-| Cache Storage | `gymtrack-v4` | the site's files and the Firebase SDK files, saved by the service worker |
+| Cache Storage | `gymtrack-v5` | the site's files and the Firebase SDK files, saved by the service worker |
 
 ## Workout mode (`js/session.js`)
 
@@ -149,7 +149,7 @@ A **set** in `sets` is one of:
 | `share-image.js` | the summary picture |
 | `reminders.js` | the calendar file (.ics) with the training days |
 | `onboarding.js` | the first questions of a new account on the Today page: goal, days a week, then its plan (`TrainingPlan.findPlan`) |
-| `demo.js` | 12 weeks of sample workouts for an empty account (for trying GymTrack or a presentation) |
+| `demo.js`, `demo-dialog.js` | realistic sample histories for an empty account (for trying GymTrack or a presentation), and the window to pick one or make your own |
 | `notes.js`, `notes-dialog.js` | a workout as a Notes sheet, and reading one back (text or screenshot) |
 | `library.js`, `howto.js` | the exercise library and the How to window |
 | `theme.js` | the theme button |

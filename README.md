@@ -89,7 +89,7 @@ Built for the ITC 2205 team project at Deree (Fall 2026).
 - Dark theme: it follows the phone, and there is a switch.
 - Fast pages: your data is kept in the browser, so a page you have opened before shows at once. The copy is deleted when you log out.
 - Works as an app on the phone (see below).
-- Sample workouts for trying it: a new, empty account can be filled with 12 weeks of sample workouts, body weight and a plan in one click (see [Showing GymTrack to someone](#showing-gymtrack-to-someone)).
+- Sample workouts for trying it: a new, empty account can be filled with a realistic sample history (pick one of four, or make your own), with body weight and a plan (see [Showing GymTrack to someone](#showing-gymtrack-to-someone)).
 
 ## Installing it on a phone
 
@@ -112,12 +112,18 @@ On an iPhone, iOS pauses web apps soon after you leave them. So the notification
 For a presentation or a quick look, use an account made for it, so your own data stays clean:
 
 1. Register a new account (for example `demo@yourname.com`).
-2. On the first screen, tap **Just looking? Fill this account with sample workouts**.
+2. On the first screen, tap **Just looking? Fill this account with sample workouts**, and pick a history:
 
-The account then has:
-- the beginner plan *Push, legs, pull*, getting stronger week by week, with a missed week;
-- runs on some Saturdays;
-- body weight every Monday.
+| Sample | What it shows |
+|---|---|
+| First 3 months | a beginner building muscle, 3 days a week: fast progress, one missed week |
+| Strength block | 4 months of heavy fives and triples, 4 days a week, with lighter weeks and new bests |
+| Half a year | 6 months of building muscle, 4 days a week, a run on Saturdays and a two-week holiday |
+| Back after a break | a beginner getting stronger, then three weeks off: strength drops a little and comes back |
+
+Or **make your own** from a goal, level, days a week, length (6 weeks to 6 months), a weekly run and a break. After answering the first two questions, *Add a sample history for this plan* starts from your answers.
+
+The workouts follow the plan and look like a real person's: each lift gets heavier (quickly at first, then more slowly), the first big lift starts with warm-up sets, some days are weaker and the last set falls short, a workout is missed now and then, and longer histories have a lighter week every 6 weeks. Body weight is logged every Monday.
 
 Every page has something to show: the Today card, the calendar, progress charts, bests and workout mode.
 
