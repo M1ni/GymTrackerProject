@@ -23,7 +23,6 @@ const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 let uid = null;
 let savedPlan = null; // the plan this user chose, if any
 let shownPlan = null; // the plan on the page now (from the form, or a popular programme)
-const welcome = new URLSearchParams(window.location.search).has("welcome"); // a new account
 let exercises = []; // this user's exercises, A to Z
 let saved = []; // this user's saved workouts, A to Z
 
@@ -103,7 +102,7 @@ function showPlan(chosen) {
 
   // Use this plan, or (if it is already yours) stop using it
   const useBox = plan === savedPlan
-    ? `<div class="plan-use"><p class="plan-saved">✓ This is your plan. The Log page shows what to do each day.</p>
+    ? `<div class="plan-use"><p class="plan-saved">✓ This is your plan. The Today page shows what to do each day.</p>
         <button type="button" id="stop-plan" class="text-button">Stop using it</button></div>
       <div class="plan-remind">
         <label>Remind me at <input type="time" id="remind-time" value="18:00"></label>
@@ -111,7 +110,7 @@ function showPlan(chosen) {
         <p class="muted">Saves a calendar file with your training days and a reminder 30 minutes before. Open it, and your phone adds them to its calendar.</p>
       </div>`
     : `<div class="plan-use"><button type="button" id="use-plan">Use this plan</button>
-        <p class="muted">Adds its exercises to your list, and the Log page shows each day's exercises.</p></div>`;
+        <p class="muted">Adds its exercises to your list, and the Today page shows what to do each day.</p></div>`;
 
   const heading = plan.id
     ? `${escapeHtml(plan.name)}`
@@ -166,7 +165,7 @@ async function usePlan(plan, button) {
     savedPlan = plan;
     showPlan(plan);
     const addedText = added.length ? ` ${added.length} of its exercises were added to your list.` : "";
-    showNotice(`This is now your plan.${addedText} The Log page shows what to do each day.`, "good");
+    showNotice(`This is now your plan.${addedText} The Today page shows what to do each day.`, "good");
   } catch (error) {
     button.disabled = false;
     showNotice("Could not save your plan. Check your internet connection and try again.");
@@ -191,13 +190,6 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   showPlan();
 });
-
-// A new account comes here first, to pick a plan
-if (welcome) {
-  document.querySelector("h1").textContent = "Welcome to GymTrack";
-  document.getElementById("subtitle").innerHTML =
-    'Start by picking a plan: one of the popular programmes, or answer three questions to get one made for you. You can change it any time. <a href="log.html" id="skip-plan">Skip for now</a>';
-}
 
 // ---------- My workouts (the workout builder) ----------
 
@@ -345,7 +337,7 @@ builderForm.addEventListener("submit", async (event) => {
     saved = [...saved, workout].sort((a, b) => a.name.localeCompare(b.name));
     showSaved();
     resetBuilder();
-    showNotice(`Saved ${workout.name}. Pick it on the Log page when you train.`, "good");
+    showNotice(`Saved ${workout.name}. Start it from More on the Today page.`, "good");
   } catch (err) {
     showNotice("Could not save your workout. Check your internet connection and try again.");
   }
@@ -368,7 +360,7 @@ async function saveDay(day, number, button) {
     saved = [...saved, workout].sort((a, b) => a.name.localeCompare(b.name));
     showSaved();
     if (added.length) resetBuilder();
-    showNotice(`Saved ${workout.name} to My workouts. Pick it on the Log page when you train.`, "good");
+    showNotice(`Saved ${workout.name} to My workouts. Start it from More on the Today page.`, "good");
   } catch (err) {
     showNotice("Could not save your workout. Check your internet connection and try again.");
   }

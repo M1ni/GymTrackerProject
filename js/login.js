@@ -84,8 +84,8 @@ form.addEventListener("submit", async (event) => {
   try {
     if (registering) {
       await User.register(emailInput.value.trim(), passwordInput.value);
-      // A new account picks a training plan first
-      window.location.href = "plan.html?welcome";
+      // A new account is asked two questions on the Today page, to get a plan
+      window.location.href = "log.html";
     } else {
       await User.logIn(emailInput.value.trim(), passwordInput.value);
       window.location.href = "log.html";
