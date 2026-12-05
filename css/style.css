@@ -3364,7 +3364,7 @@ body.session-open {
 }
 
 .more-menu summary::after,
-.quick-log > summary::after {
+.fold > summary::after {
   content: "";
   width: 6px;
   height: 6px;
@@ -3374,7 +3374,7 @@ body.session-open {
 }
 
 .more-menu[open] summary::after,
-.quick-log[open] > summary::after {
+.fold[open] > summary::after {
   transform: translateY(1px) rotate(225deg);
 }
 
@@ -3433,8 +3433,8 @@ body.session-open {
   background: var(--hover);
 }
 
-/* Logging by hand: a quiet line that opens the form */
-.quick-log > summary {
+/* A folded part of a page (Today: logging by hand; Plan: choosing another plan): a quiet line that opens it */
+.fold > summary {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -3447,11 +3447,11 @@ body.session-open {
   list-style: none;
 }
 
-.quick-log > summary::-webkit-details-marker {
+.fold > summary::-webkit-details-marker {
   display: none;
 }
 
-.quick-log > summary:hover {
+.fold > summary:hover {
   color: var(--text);
 }
 
@@ -3695,4 +3695,29 @@ dialog.demo-dialog {
 
 .demo-own button[type="submit"] {
   width: 100%;
+}
+
+/* Plan: your plan first, then choosing another one */
+#plan-result,
+#my-workouts {
+  margin-bottom: var(--gap);
+}
+
+.plan-choose[open] > .stack {
+  margin-bottom: var(--gap);
+}
+
+.plan-label {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* "Show all 17 exercises" under a long list (Progress page) */
+.show-more {
+  margin-top: 12px;
+  font-size: 14px;
 }
