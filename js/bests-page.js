@@ -358,6 +358,8 @@ whenLoggedIn(async (user, again) => {
   }
   // Body weight is loaded on its own, so the bests still show if it cannot be loaded
   const weights = BodyWeight.getAll(uid);
+  // Handled below; this stops Safari reporting it as an error while the workouts are still loading
+  weights.catch(() => {});
   try {
     history = await WorkoutHistory.load(uid);
     renderAll();

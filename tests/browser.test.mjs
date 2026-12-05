@@ -1369,6 +1369,8 @@ test("32d. workout mode: supersets, warm-ups, plates, the rest timer, resume and
   assert.equal(await tab.locator(".summary-change").innerText(), "About as heavy per set as last time you did these exercises.");
   const tiles = await tab.locator(".summary-tiles dd").allInnerTexts();
   assert.deepEqual(tiles.slice(1), ["2", "2", `${(14 * Number(flyesReps(flyes)) + 500).toLocaleString("en-GB")} kg`]);
+  // Like a computer with no share menu (the test Safari has one, and it would wait for a choice), so it saves
+  await tab.evaluate(() => { navigator.canShare = undefined; });
   const download = tab.waitForEvent("download");
   await tab.click("[data-share]");
   assert.equal((await download).suggestedFilename(), `gymtrack-${TODAY}.png`);
