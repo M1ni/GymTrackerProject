@@ -915,7 +915,7 @@ test("27. Use this plan saves it and adds its exercises", async () => {
   await page.selectOption("#plan-days", "3");
   await page.click("#plan-form button");
   const message = await noticeAfter(page, () => page.getByRole("button", { name: "Use this plan" }).click());
-  assert.equal(message.text, "This is now your plan. 6 of its exercises were added to your list. The Today page shows what to do each day.");
+  assert.equal(message.text, "This is now your plan. 6 of its exercises were added to your list. Today shows each day's workout.");
   await page.screenshot({ path: join(SCREENSHOTS, "plan-saved.png"), fullPage: true });
   assert.match(await page.locator(".plan-saved").innerText(), /This is your plan/);
   const settings = Object.entries((await fakeData(page)).docs).find(([path]) => path.endsWith("/settings/plan"));
@@ -1235,6 +1235,10 @@ test("32c. the exercise library, How to, and popular programmes", async () => {
   await page.reload();
   await waitForReady(page);
   assert.equal(await page.locator("#plan-result h2").innerText(), "Push, pull, legs, twice a week");
+  assert.equal(await page.locator("#plan-result .plan-label").innerText(), "YOUR PLAN", "your plan comes first");
+  assert.equal(await page.locator("#subtitle").innerText(), "You train 6 days a week.");
+  assert.equal(await page.locator("#programme-list").isVisible(), false, "choosing another plan is folded away");
+  await page.click("#plan-choose > summary");
   assert.match(await page.locator("#programme-list li").first().innerText(), /✓ Your plan/);
   await open(page, "log.html");
   assert.equal(await page.locator("#plan-title").innerText(), "Today: Day 5 · Pull");
@@ -1506,6 +1510,16 @@ test("32h. an empty account can be filled with sample workouts, for trying GymTr
   assert.ok(await tab.locator("#calendar-box rect[data-date]:not(.heat-0)").count() >= 30);
   await open(tab, "bests.html");
   await tab.screenshot({ path: join(SCREENSHOTS, "sample-account.png"), fullPage: true });
+
+  // Long lists show the first few, and a button for the rest
+  assert.equal(await tab.locator("#strength-list li:visible").count(), 3);
+  assert.equal(await tab.locator("#bests-body tr:visible").count(), 6);
+  const more = tab.locator('[data-more-for="bests-body"]');
+  assert.match(await more.innerText(), /^Show all \d+ exercises$/);
+  const all = await tab.locator("#bests-body tr").count();
+  await more.click();
+  assert.equal(await tab.locator("#bests-body tr:visible").count(), all);
+  assert.equal(await more.innerText(), "Show fewer");
   await tab.context().close();
 });
 
