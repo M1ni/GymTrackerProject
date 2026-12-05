@@ -693,3 +693,150 @@ test("an exercise added from the library remembers its library ID", async () => 
   assert.equal(all.find((e) => e.name === "Zercher Squats").libraryId, "Zercher_Squats");
   assert.equal(all.find((e) => e.name === "My own lift").libraryId, null);
 });
+
+// ---------- coach.js (the progression tip) ----------
+
+import { parseTarget, suggestion, STEP_KG } from "../js/coach.js";
+import { trainingDays, weekStreak, longestWeekStreak, daysBetween, agoText, levels } from "../js/activity.js";
+import { recapFor, recapToday } from "../js/recap.js";
+import { calendarFile } from "../js/reminders.js";
+import { readFileSync, readdirSync } from "node:fs";
+
+// Sets as setsFor gives them: [date, reps, weight]
+const done = (...rows) => rows.map(([date, reps, weight]) => ({ date, reps, weight, seconds: null, distance: null }));
+
+test("plan targets are read as sets and a rep range", () => {
+  assert.deepEqual(parseTarget("3 × 8–12"), { sets: 3, low: 8, high: 12 });
+  assert.deepEqual(parseTarget("4 × 10"), { sets: 4, low: 10, high: 10 });
+  assert.deepEqual(parseTarget("1 × 6–10 → straight to the next"), { sets: 1, low: 6, high: 10 });
+  assert.deepEqual(parseTarget("3 × as many as you can"), { sets: 3, low: null, high: null });
+  assert.deepEqual(parseTarget("1 × 5 km"), { sets: 1, km: 5 });
+  assert.equal(parseTarget(""), null);
+  assert.equal(parseTarget("whatever"), null);
+});
+
+test("the coach adds weight only when every set reached the top of the range", () => {
+  const today = "2026-11-20";
+  // All three sets at 12: add 2.5 kg and go back to 8 reps
+  let tip = suggestion(done(["2026-11-17", 12, 60], ["2026-11-17", 12, 60], ["2026-11-17", 12, 60]), "weights", "3 × 8–12", today);
+  assert.equal(STEP_KG, 2.5);
+  assert.deepEqual([tip.weight, tip.reps], [62.5, 8]);
+  assert.match(tip.text, /^Last time 3 × 12 at 60 kg\. You did 12 reps in every set: try 62\.5 kg × 8 today\.$/);
+  // Not there yet: same weight, one more rep than the weakest set
+  tip = suggestion(done(["2026-11-17", 12, 60], ["2026-11-17", 10, 60], ["2026-11-17", 9, 60]), "weights", "3 × 8–12", today);
+  assert.deepEqual([tip.weight, tip.reps], [60, 10]);
+  // Two hard workouts in a row at the same weight: 10% lighter, rounded to 2.5 kg
+  tip = suggestion(done(["2026-11-17", 5, 100], ["2026-11-14", 5, 100]), "weights", "3 × 8–12", today);
+  assert.deepEqual([tip.weight, tip.reps], [90, 8]);
+  // Today's own sets are not "last time"
+  assert.match(suggestion(done(["2026-11-20", 12, 60]), "weights", "3 × 8–12", today).text, /^First time/);
+  // Bodyweight: one more rep; timed: 5 seconds longer; nothing to go on: no tip
+  assert.equal(suggestion(done(["2026-11-17", 9, 0]), "bodyweight", "3 × 8–12", today).reps, 10);
+  const plank = [{ date: "2026-11-17", reps: null, weight: 0, seconds: 40, distance: null }];
+  assert.equal(suggestion(plank, "timed", "", today).seconds, 45);
+  assert.equal(suggestion([], "timed", "", today), null);
+});
+
+// ---------- activity.js (streaks and the calendar) ----------
+
+test("training days skip warm-ups, and the week streak counts weeks in a row", () => {
+  const w = new Workout("a", "2026-11-16", [new WorkoutSet("Squat", 10, 40, null, null, true), new WorkoutSet("Squat", 5, 100), new WorkoutSet("Plank", null, 0, 60)]);
+  const days = trainingDays([w, new Workout("b", "2026-11-18", [])]);
+  assert.deepEqual([...days.entries()], [["2026-11-16", { sets: 2, exercises: 2, kg: 500 }]]);
+
+  // Weeks of 2 Nov, 9 Nov and 16 Nov, then a gap before
+  const dates = ["2026-10-19", "2026-11-03", "2026-11-12", "2026-11-16"];
+  assert.equal(weekStreak(dates, "2026-11-20"), 3);
+  assert.equal(weekStreak(dates, "2026-11-24"), 3, "this week is not over yet");
+  assert.equal(weekStreak(dates, "2026-12-01"), 0);
+  assert.equal(longestWeekStreak(dates), 3);
+  assert.equal(longestWeekStreak([]), 0);
+  assert.equal(daysBetween("2026-11-28", "2026-12-02"), 4);
+  assert.deepEqual(["2026-11-20", "2026-11-19", "2026-11-15"].map((d) => agoText(d, "2026-11-20")), ["today", "yesterday", "5 days ago"]);
+
+  // Four shades, a quarter of your training days in each
+  const shade = levels(new Map([[1, { sets: 4 }], [2, { sets: 8 }], [3, { sets: 12 }], [4, { sets: 20 }]]));
+  assert.deepEqual([0, 4, 8, 12, 20, 30].map(shade), [0, 1, 1, 2, 3, 4]);
+});
+
+// ---------- recap.js (week and month in review) ----------
+
+test("the recap compares with the time before and finds new bests", () => {
+  const history = new WorkoutHistory([]);
+  history.add(workout("2026-11-04", ["Squat", 5, 100], ["Bench press", 8, 60]));
+  history.add(workout("2026-11-10", ["Squat", 5, 105], ["Squat", 5, 105]));
+  history.add(new Workout("w-warm", "2026-11-12", [new WorkoutSet("Bench press", 10, 70, null, null, true), new WorkoutSet("Bench press", 8, 60)]));
+  const recap = recapFor(history, "2026-11-09", "2026-11-15", "Last week in review");
+  assert.deepEqual(recap.now, { workouts: 2, sets: 3, kg: 1530 }, "the warm-up is not counted");
+  assert.deepEqual(recap.before, { workouts: 1, sets: 2, kg: 980 });
+  assert.deepEqual(recap.bests, [{ name: "Squat", text: "105 kg" }], "a heavier warm-up is no best");
+  assert.equal(recapFor(history, "2026-11-16", "2026-11-22", "x"), null);
+
+  // Monday to Wednesday: last week; the first 3 days of a month: last month
+  assert.equal(recapToday(history, "2026-11-17").label, "Last week in review");
+  assert.equal(recapToday(history, "2026-11-19"), null);
+  assert.equal(recapToday(history, "2026-12-02").label, "November in review");
+});
+
+// ---------- reminders.js (calendar file) ----------
+
+test("the calendar file repeats each training day, with an alert 30 minutes before", () => {
+  const plan = TrainingPlan.programme("arnold-golden-six");
+  const file = calendarFile(plan, "18:30", "2026-11-20");
+  assert.match(file, /^BEGIN:VCALENDAR\r\n/);
+  assert.match(file, /END:VCALENDAR\r\n$/);
+  assert.equal(file.match(/BEGIN:VEVENT/g).length, 3);
+  assert.deepEqual(file.match(/RRULE:[^\r]+/g), ["RRULE:FREQ=WEEKLY;BYDAY=MO", "RRULE:FREQ=WEEKLY;BYDAY=WE", "RRULE:FREQ=WEEKLY;BYDAY=FR"]);
+  assert.deepEqual(file.match(/DTSTART:[^\r]+/g), ["DTSTART:20261123T183000", "DTSTART:20261125T183000", "DTSTART:20261120T183000"]);
+  assert.equal(file.match(/TRIGGER:-PT30M/g).length, 3);
+  assert.ok(file.split("\r\n").every((line) => line.length <= 75), "long lines are folded");
+
+  // A rotation: every 4 days in turn, so each workout repeats every 16 days
+  const ideal = TrainingPlan.programme("mentzer-ideal");
+  ideal.start = "2026-11-20";
+  const rotation = calendarFile(ideal, "07:00", "2026-11-20");
+  assert.deepEqual(rotation.match(/DTSTART:[^\r]+/g), ["DTSTART:20261120T070000", "DTSTART:20261124T070000", "DTSTART:20261128T070000", "DTSTART:20261202T070000"]);
+  assert.ok(rotation.includes("RRULE:FREQ=DAILY;INTERVAL=16"));
+});
+
+// ---------- Warm-up sets (workout mode) ----------
+
+test("warm-up sets are kept, but only counted beside the real sets", async () => {
+  const sets = [new WorkoutSet("Squat", 10, 40, null, null, true), new WorkoutSet("Squat", 5, 60, null, null, true), new WorkoutSet("Squat", 5, 100), new WorkoutSet("Squat", 5, 100)];
+  assert.equal(format.describeSets(sets), "2 × 5 at 100 kg (+2 warm-ups)");
+  assert.equal(format.describeSets(sets.slice(0, 1)), "1 warm-up");
+  assert.equal(format.volume(sets), "1,000");
+
+  await new Workout(null, "2026-11-20", sets).save("u1");
+  const saved = Object.values(fakeState().docs).find((d) => d.date === "2026-11-20");
+  assert.deepEqual(saved.sets.map((s) => s.warmup === true), [true, true, false, false]);
+  assert.ok(!("warmup" in saved.sets[2]), "real sets are saved as before");
+  assert.deepEqual(saved.sets.map(fromPlain).map((s) => s.warmup), [true, true, false, false]);
+
+  const history = new WorkoutHistory([new Workout("w-s", "2026-11-20", sets)]);
+  assert.deepEqual(history.setsFor("Squat").map((s) => s.weight), [100, 100]);
+  assert.deepEqual(history.getPersonalBests().map((b) => b.weight), [100]);
+});
+
+// ---------- The app on the phone (PWA) ----------
+
+test("the service worker saves every page and script, and the manifest is complete", () => {
+  const root = new URL("../", import.meta.url);
+  const sw = readFileSync(new URL("sw.js", root), "utf8");
+  const listed = JSON.parse(sw.match(/const FILES = (\[[\s\S]*?\]);/)[1]);
+  const pages = readdirSync(root).filter((f) => f.endsWith(".html"));
+  const scripts = readdirSync(new URL("js/", root)).filter((f) => f.endsWith(".js")).map((f) => `js/${f}`);
+  [...pages, ...scripts, "css/style.css", "manifest.webmanifest"].forEach((file) => assert.ok(listed.includes(file), `${file} is not in sw.js`));
+  listed.filter((f) => f !== "./").forEach((file) => assert.ok(readdirSync(new URL(file.replace(/[^/]+$/, "") || ".", root)).includes(file.split("/").pop()), `${file} does not exist`));
+
+  const manifest = JSON.parse(readFileSync(new URL("manifest.webmanifest", root), "utf8"));
+  assert.equal(manifest.display, "standalone");
+  assert.equal(manifest.start_url, "./log.html");
+  assert.ok(manifest.icons.some((i) => i.sizes === "512x512" && i.purpose === "maskable"));
+  manifest.icons.forEach((icon) => assert.ok(readdirSync(new URL("images/", root)).includes(icon.src.split("/").pop())));
+  pages.forEach((page) => {
+    const html = readFileSync(new URL(page, root), "utf8");
+    assert.ok(html.includes('<link rel="manifest" href="manifest.webmanifest">'), `${page} has no manifest link`);
+    assert.ok(html.includes('rel="apple-touch-icon"'), `${page} has no iPhone icon`);
+  });
+});

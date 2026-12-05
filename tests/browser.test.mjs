@@ -12,7 +12,8 @@ import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { chromium, devices } from "playwright";
+import * as plates from "../js/plates.js";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const FAKE = fileURLToPath(new URL("./fake-firebase/", import.meta.url));
@@ -33,7 +34,7 @@ let confirmAnswer = true; // what the "user" answers to them
 
 // A small web server for the website files (like Live Server)
 function startServer() {
-  const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml" };
+  const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
   const web = createServer(async (request, response) => {
     const path = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
     const file = normalize(join(ROOT, path === "/" ? "index.html" : path));
@@ -54,7 +55,8 @@ function startServer() {
 // A fresh browser window (its own logins and data).
 // options.preview: no Firebase settings. options.slow: the Firebase files take this many ms to download.
 async function newWindow(options = {}) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: "Europe/Athens", ...options.size });
+  // No service worker (sw.js): it would answer requests itself, past the stand-ins below
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: "Europe/Athens", serviceWorkers: "block", ...options.size });
   await context.clock.setFixedTime(NOW);
   await context.route(/^https:\/\/www\.gstatic\.com\/firebasejs\/[^/]+\/[\w-]+\.js$/, async (route) => {
     if (options.slow) await new Promise((resolve) => setTimeout(resolve, options.slow));
@@ -1226,6 +1228,235 @@ test("32c. the exercise library, How to, and popular programmes", async () => {
   }
   await page.screenshot({ path: join(SCREENSHOTS, "programmes-phone.png"), fullPage: true });
   await page.setViewportSize({ width: 1280, height: 900 });
+});
+
+// A window with its own account, already set up: a few exercises, one past workout and a plan
+async function seededWindow(docs) {
+  const tab = await newWindow({ size: { viewport: { width: 390, height: 844 } } });
+  const state = {
+    accounts: { "coach@example.com": { uid: "c1", email: "coach@example.com", password: "secret1" } },
+    current: "c1", docs, nextId: 100, calls: [], resetEmails: [], offline: false
+  };
+  await tab.goto(base + "css/style.css");
+  await tab.evaluate((value) => localStorage.setItem("fakeFirebase", JSON.stringify(value)), state);
+  return tab;
+}
+const sessionWeights = (tab) => tab.locator('.session input[data-field="weight"]').evaluateAll((boxes) => boxes.map((b) => b.value));
+
+test("32d. workout mode: supersets, warm-ups, plates, the rest timer, resume and the summary", async () => {
+  const docs = {
+    "users/c1/exercises/e1": { name: "Squat", kind: "weights" },
+    "users/c1/exercises/e2": { name: "Dumbbell flyes", kind: "weights" },
+    "users/c1/exercises/e3": { name: "Incline dumbbell press", kind: "weights" },
+    "users/c1/workouts/w1": { date: "2026-11-17", savedAt: 1, sets: [1, 2, 3].map(() => ({ exerciseName: "Squat", reps: 5, weight: 100 })) },
+    // Mike Mentzer's Ideal Routine, started today: Day 1 starts with a superset (flyes → incline press)
+    "users/c1/settings/plan": { id: "mentzer-ideal", start: TODAY }
+  };
+  const tab = await seededWindow(docs);
+  await open(tab, "log.html");
+  assert.equal(await tab.locator("#hero-title").innerText(), "Day 1 · Chest and back");
+  assert.equal(await tab.locator("#hero-start").innerText(), "Start workout");
+  await tab.click("#hero-start");
+  await tab.locator("#session .session-exercise").waitFor();
+  assert.equal(await tab.locator(".session-exercise h2").innerText(), "Dumbbell flyes");
+  assert.equal(await tab.locator(".session-chips li").count(), 4);
+  assert.match(await tab.locator(".superset-note").innerText(), /no rest after this one, go straight to Incline dumbbell press/);
+
+  // Superset: after the flyes, straight on to the press, with no rest
+  await tab.fill('.set-row.current input[data-field="weight"]', "14");
+  await tab.click('[data-check="0"]');
+  await tab.waitForFunction(() => document.querySelector(".session-exercise h2").textContent === "Incline dumbbell press");
+  assert.equal(await tab.locator(".session-rest").isHidden(), true);
+  const flyes = (await workoutDocs(tab, TODAY)).map(([, d]) => d.sets);
+  assert.deepEqual(flyes.map((sets) => sets.map((s) => [s.exerciseName, s.weight])), [[["Dumbbell flyes", 14]]]);
+
+  // Add Squat: the coach's weight (3 × 5 at 100 kg last time, so 2.5 kg more), its plates, and warm-ups worked out from it
+  await tab.locator(".session-more summary").click();
+  await tab.selectOption(".session-more select", "Squat");
+  await tab.click(".session-more button");
+  await tab.waitForFunction(() => document.querySelector(".session-exercise h2").textContent === "Squat");
+  assert.equal(await tab.locator(".session-chips li").count(), 5);
+  assert.equal((await sessionWeights(tab))[0], "102.5");
+  assert.match(await tab.locator(".session .coach-tip").innerText(), /try 102\.5 kg × 5 today/);
+  assert.equal(await tab.locator(".set-row.current .set-plates").innerText(), plates.platesText(102.5));
+  await tab.click('.set-row.current .step[data-field="weight"][data-by="-2.5"]');
+  assert.deepEqual(await sessionWeights(tab), ["100", "100", "100"], "the change goes to the sets below too");
+  assert.equal(await tab.locator(".set-row.current .set-plates").innerText(), plates.platesText(100));
+  await tab.click("[data-add-warmup]");
+  await tab.click("[data-add-warmup]");
+  assert.equal(await tab.locator(".set-row.warmup").count(), 2);
+  assert.deepEqual((await sessionWeights(tab)).slice(0, 3), ["50", "75", "100"]);
+  assert.equal(await tab.locator(".set-row.warmup .set-no").first().innerText(), "W");
+
+  // A warm-up rests 1 minute; a heavy set of 5 rests 3 minutes; ±15 s and Skip
+  await tab.click('[data-check="0"]');
+  await tab.locator(".session-rest:not([hidden])").waitFor();
+  assert.equal(await tab.locator(".rest-time strong").innerText(), "1:00");
+  await tab.click('[data-rest="skip"]');
+  assert.equal(await tab.locator(".session-rest").isHidden(), true);
+  await tab.click('[data-check="1"]');
+  await tab.click('[data-rest="skip"]');
+  await tab.click('[data-check="2"]');
+  await tab.locator(".session-rest:not([hidden])").waitFor();
+  assert.equal(await tab.locator(".rest-time strong").innerText(), "3:00");
+  await tab.click('[data-rest="15"]');
+  assert.equal(await tab.locator(".rest-time strong").innerText(), "3:15");
+  await tab.click('[data-rest="-15"]');
+  await tab.click('[data-rest="-15"]');
+  assert.equal(await tab.locator(".rest-time strong").innerText(), "2:45");
+  await tab.click('[data-rest="skip"]');
+  assert.equal(await tab.locator(".set-row.done").count(), 3);
+
+  // Undo the work set: it is taken out of the saved workout too
+  await tab.click('[data-check="2"]');
+  await tab.waitForFunction(() => document.querySelectorAll(".set-row.done").length === 2);
+  let squat = (await workoutDocs(tab, TODAY)).map(([, d]) => d.sets).find((sets) => sets[0].exerciseName === "Squat");
+  assert.deepEqual(squat.map((s) => [s.weight, s.reps, s.warmup === true]), [[50, 10, true], [75, 5, true]]);
+  await tab.click('[data-check="2"]');
+  await tab.click('[data-rest="skip"]');
+  await tab.screenshot({ path: join(SCREENSHOTS, "workout-mode.png") });
+
+  // Reloading the page keeps the workout: Resume opens it where it was
+  await tab.reload();
+  await waitForReady(tab);
+  assert.match(await tab.locator("#hero-start").innerText(), /^Resume workout · \d+:\d\d$/);
+  await tab.click("#hero-start");
+  await tab.locator("#session .session-exercise").waitFor();
+  assert.equal(await tab.locator(".session-chips li").count(), 5);
+  await tab.locator(".session-chips").getByRole("button", { name: /Squat/ }).click();
+  assert.equal(await tab.locator(".set-row.done").count(), 3);
+
+  // History shows the warm-ups only as a count; bests and totals ignore them
+  squat = (await workoutDocs(tab, TODAY)).map(([, d]) => d.sets).find((sets) => sets[0].exerciseName === "Squat");
+  assert.deepEqual(squat.map((s) => s.warmup === true), [true, true, false]);
+
+  // Finish: some exercises are not done, so it asks first. Then the summary, without the warm-ups
+  await tab.click(".session-finish");
+  assert.equal(dialogs.at(-1), "Finish the workout? Some exercises are not done yet.");
+  await tab.locator(".session-summary").waitFor();
+  assert.equal(await tab.locator(".session-summary h1").innerText(), "Workout done. Well done!");
+  const tiles = await tab.locator(".summary-tiles dd").allInnerTexts();
+  assert.deepEqual(tiles.slice(1), ["2", "2", `${(14 * Number(flyesReps(flyes)) + 500).toLocaleString("en-GB")} kg`]);
+  const download = tab.waitForEvent("download");
+  await tab.click("[data-share]");
+  assert.equal((await download).suggestedFilename(), `gymtrack-${TODAY}.png`);
+  assert.equal(await tab.locator("[data-share]").innerText(), "Picture saved");
+  await tab.screenshot({ path: join(SCREENSHOTS, "workout-summary.png") });
+  await tab.click("[data-done]");
+  assert.equal(await tab.locator("#session").isHidden(), true);
+  assert.equal(await tab.locator("#hero-start").innerText(), "Continue workout", "two of the plan's exercises are still to do");
+
+  await open(tab, "history.html");
+  assert.match(clean(await tab.locator(`#day-${TODAY}`).innerText()), /Squat 1 × 5 at 100 kg \(\+2 warm-ups\)/);
+  await tab.context().close();
+});
+const flyesReps = (sets) => sets[0][0].reps;
+
+test("32e. the week recap on Mondays, and the training calendar on History", async () => {
+  const docs = { "users/c1/exercises/e1": { name: "Squat", kind: "weights" } };
+  [["2026-11-03", 95], ["2026-11-10", 97.5], ["2026-11-17", 100], ["2026-11-19", 102.5]].forEach(([date, weight], i) => {
+    docs[`users/c1/workouts/r${i}`] = { date, savedAt: i, sets: [{ exerciseName: "Squat", reps: 5, weight }, { exerciseName: "Squat", reps: 5, weight }] };
+  });
+  const tab = await seededWindow(docs);
+  // Friday: no recap
+  await open(tab, "log.html");
+  assert.equal(await tab.locator("#recap").isHidden(), true);
+  // Monday 23 Nov: last week in review, with the new best
+  await tab.context().clock.setFixedTime(new Date("2026-11-23T10:00:00+02:00"));
+  await open(tab, "log.html");
+  assert.equal(await tab.locator("#recap").isVisible(), true);
+  assert.equal(await tab.locator("#recap-title").innerText(), "Last week in review");
+  assert.match(clean(await tab.locator("#recap-bests").innerText()), /Squat 102\.5 kg/);
+  await tab.click("#recap-close");
+  await open(tab, "log.html");
+  assert.equal(await tab.locator("#recap").isHidden(), true, "hidden until the next recap");
+
+  // History: one square per day, darker for more sets; clicking one shows that workout
+  await open(tab, "history.html");
+  assert.equal(await tab.locator('#calendar-box rect[data-date]:not(.heat-0)').count(), 4);
+  assert.match(await tab.locator("#calendar-streak").innerText(), /\d+ weeks? in a row/);
+  await tab.locator('#calendar-box rect[data-date="2026-11-10"]').click();
+  await tab.waitForFunction(() => document.getElementById("day-2026-11-10").classList.contains("flash"));
+  await tab.context().close();
+});
+
+test("32f. phone size: the Exercises page shows each exercise as a card", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "exercises.html");
+  assert.equal(await page.locator("table:has(#exercise-list) thead").isHidden(), true);
+  const row = page.locator("#exercise-list tr").first();
+  assert.equal(await row.evaluate((tr) => getComputedStyle(tr).display), "grid");
+  assert.equal(await row.locator("td[data-label]").count(), 2);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+  await page.screenshot({ path: join(SCREENSHOTS, "exercises-cards.png"), fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
+test("32g. the app on the phone: it can be installed, opens offline, and the rest alarm comes from the service worker", async () => {
+  // A browser of its own, with the service worker on (the other tests turn it off), and notifications allowed.
+  // The "chromium" channel is needed for notifications without a screen.
+  const appBrowser = await chromium.launch({ channel: "chromium" });
+  try {
+    const context = await appBrowser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.grantPermissions(["notifications"], { origin: base.slice(0, -1) });
+    await context.route(/^https:\/\/www\.gstatic\.com\/firebasejs\/[^/]+\/[\w-]+\.js$/, (route) =>
+      route.fulfill({ path: join(FAKE, route.request().url().split("/").pop()), contentType: "text/javascript", headers: { "Access-Control-Allow-Origin": "*" } }));
+    await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) => route.fulfill({ body: "", contentType: "text/css" }));
+    const tab = await context.newPage();
+    tab.on("pageerror", (error) => errors.push(`${tab.url()}: ${error.message}`));
+    await tab.goto(base + "index.html");
+    await tab.evaluate(() => navigator.serviceWorker.ready);
+    await tab.reload();
+    await tab.waitForFunction(() => navigator.serviceWorker.controller);
+
+    // Chrome's own check: nothing stops installing (the test window is private, which only it minds)
+    const cdp = await context.newCDPSession(tab);
+    const { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors");
+    assert.deepEqual(installabilityErrors.filter((e) => e.errorId !== "in-incognito"), []);
+    assert.deepEqual((await cdp.send("Page.getAppManifest")).errors, []);
+
+    // Every page was saved for offline
+    const saved = await tab.evaluate(async () => (await caches.keys()).length && (await (await caches.open((await caches.keys())[0])).keys()).map((r) => new URL(r.url).pathname));
+    for (const file of ["/log.html", "/history.html", "/js/session.js", "/css/style.css"]) assert.ok(saved.includes(file), `${file} not saved`);
+
+    // The rest alarm: nothing while you are looking at GymTrack, cancelled by a new message,
+    // and a notification when GymTrack is not on the screen
+    const alarm = (at) => tab.evaluate((ms) => navigator.serviceWorker.controller.postMessage({ type: "rest-alarm", at: ms && Date.now() + ms, title: "Rest over: go!", body: "Next: Squat" }), at);
+    const shown = (t) => t.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => `${n.title} ${n.body}`));
+    await alarm(300);
+    await tab.waitForTimeout(800);
+    assert.deepEqual(await shown(tab), []);
+    await alarm(300);
+    await alarm(null);
+    await tab.waitForTimeout(800);
+    assert.deepEqual(await shown(tab), []);
+    await alarm(1000);
+    await tab.close();
+    await new Promise((resolve) => setTimeout(resolve, 1800));
+    const later = await context.newPage();
+    await later.goto(base + "css/style.css");
+    assert.deepEqual(await shown(later), ["Rest over: go! Next: Squat"]);
+
+    // No connection: the app still opens
+    await context.setOffline(true);
+    await later.goto(base + "log.html");
+    assert.equal(await later.title(), "Log a workout - GymTrack");
+    await context.close();
+  } finally {
+    await appBrowser.close();
+  }
+
+  // The Install app button: on an iPhone it says how (Share, Add to Home Screen),
+  // on Android browsers that never offer it, where it is in the menu
+  for (const [device, hint] of [["iPhone 13", /Share button .* “Add to Home Screen”/], ["Pixel 7", /browser menu \(⋮\) .* “Install app”/]]) {
+    const tab = await newWindow({ preview: true, size: devices[device] });
+    await tab.goto(base + "log.html");
+    const button = tab.locator(".phone-bar .install-button");
+    await button.waitFor({ timeout: 8000 });
+    await button.click();
+    assert.match(await tab.locator("#notice").innerText(), hint);
+    await tab.context().close();
+  }
 });
 
 test("33. no JavaScript errors on any page", () => {
