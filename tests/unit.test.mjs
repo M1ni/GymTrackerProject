@@ -840,3 +840,40 @@ test("the service worker saves every page and script, and the manifest is comple
     assert.ok(html.includes('rel="apple-touch-icon"'), `${page} has no iPhone icon`);
   });
 });
+
+// ---------- The workout summary's comparison, and the sample data ----------
+
+import { changeText } from "../js/coach.js";
+import { demoData, addDemoData, DEMO_WEEKS } from "../js/demo.js";
+
+test("the summary compares weight per set, and is kind about a lighter day", () => {
+  assert.equal(changeText(null), null);
+  assert.deepEqual(changeText(0.02), { kind: "same", text: "About as heavy per set as last time you did these exercises." });
+  assert.deepEqual(changeText(0.124), { kind: "up", text: "▲ 12% more weight per set than last time you did these exercises." });
+  assert.equal(changeText(-0.3).kind, "down");
+  assert.match(changeText(-0.3).text, /^A lighter day: 30% less weight per set/);
+});
+
+test("sample data: 12 weeks of the beginner plan, getting stronger, saved for the user", async () => {
+  const today = "2026-11-20"; // a Friday
+  const data = demoData(today);
+  assert.equal(data.plan.name, "Push, legs, pull");
+  assert.ok(data.workouts.every((w) => w.date < today), "nothing today or later");
+  const days = new Set(data.workouts.map((w) => format.weekday(w.date)));
+  assert.deepEqual([...days].sort(), ["Fri", "Mon", "Sat", "Wed"]);
+  assert.equal(data.bodyweight.length, DEMO_WEEKS);
+  const sets = data.workouts.flatMap((w) => w.sets);
+  assert.ok(sets.every((s) => Number.isFinite(s.reps ?? s.distance) && s.weight >= 0), "every set has numbers");
+  const bench = sets.filter((s) => s.exerciseName === "Bench press").map((s) => s.weight);
+  assert.ok(bench.at(-1) > bench[0], "heavier at the end");
+
+  // Saved for the user: exercises, workouts, body weight and the plan
+  const docs = () => Object.entries(fakeState().docs);
+  await addDemoData("u1", today, []);
+  assert.equal(docs().filter(([path]) => path.startsWith("users/u1/workouts/")).length, data.workouts.length);
+  assert.equal(docs().filter(([path]) => path.startsWith("users/u1/exercises/")).length, data.exercises.length);
+  assert.equal(docs().filter(([path]) => path.startsWith("users/u1/bodyweight/")).length, DEMO_WEEKS);
+  assert.deepEqual(docs().find(([path]) => path === "users/u1/settings/plan")[1], { goal: "Build muscle", level: "Beginner", days: 3 });
+  const history = await WorkoutHistory.load("u1");
+  assert.equal(history.workouts.length, data.workouts.length);
+});

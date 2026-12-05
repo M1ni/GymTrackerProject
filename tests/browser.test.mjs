@@ -1259,6 +1259,7 @@ test("32d. workout mode: supersets, warm-ups, plates, the rest timer, resume and
   await tab.click("#hero-start");
   await tab.locator("#session .session-exercise").waitFor();
   assert.equal(await tab.locator(".session-exercise h2").innerText(), "Dumbbell flyes");
+  assert.match(await tab.locator(".session-clock").innerText(), /^\d+:\d\d training$/);
   assert.equal(await tab.locator(".session-chips li").count(), 4);
   assert.match(await tab.locator(".superset-note").innerText(), /no rest after this one, go straight to Incline dumbbell press/);
 
@@ -1335,6 +1336,8 @@ test("32d. workout mode: supersets, warm-ups, plates, the rest timer, resume and
   assert.equal(dialogs.at(-1), "Finish the workout? Some exercises are not done yet.");
   await tab.locator(".session-summary").waitFor();
   assert.equal(await tab.locator(".session-summary h1").innerText(), "Workout done. Well done!");
+  // Squat: 500 kg per set last time (3 × 5 at 100 kg) and today (1 × 5 at 100 kg), so not "less"
+  assert.equal(await tab.locator(".summary-change").innerText(), "About as heavy per set as last time you did these exercises.");
   const tiles = await tab.locator(".summary-tiles dd").allInnerTexts();
   assert.deepEqual(tiles.slice(1), ["2", "2", `${(14 * Number(flyesReps(flyes)) + 500).toLocaleString("en-GB")} kg`]);
   const download = tab.waitForEvent("download");
@@ -1457,6 +1460,24 @@ test("32g. the app on the phone: it can be installed, opens offline, and the res
     assert.match(await tab.locator("#notice").innerText(), hint);
     await tab.context().close();
   }
+});
+
+test("32h. an empty account can be filled with sample workouts, for trying GymTrack", async () => {
+  const tab = await seededWindow({});
+  await open(tab, "log.html");
+  assert.equal(await tab.locator("#empty-start").isVisible(), true);
+  await tab.getByRole("button", { name: "Fill this account with 12 weeks of sample workouts" }).click();
+  assert.match(dialogs.at(-1), /^Fill this account with 12 weeks of sample workouts/);
+  await tab.waitForFunction(() => document.getElementById("hero-title")?.textContent === "Day 3 · Pull");
+  await waitForReady(tab);
+  assert.equal(await tab.locator("#empty-start").isVisible(), false);
+  assert.match(await tab.locator("#hero-stats").innerText(), /weeks?/);
+  await open(tab, "history.html");
+  assert.match(await tab.locator("#subtitle").innerText(), /^3\d workouts$/);
+  assert.ok(await tab.locator("#calendar-box rect[data-date]:not(.heat-0)").count() >= 30);
+  await open(tab, "bests.html");
+  await tab.screenshot({ path: join(SCREENSHOTS, "sample-account.png"), fullPage: true });
+  await tab.context().close();
 });
 
 test("33. no JavaScript errors on any page", () => {
