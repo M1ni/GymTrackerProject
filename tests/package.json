@@ -4,7 +4,7 @@
   "description": "Automated tests for GymTrack. The website itself does not need any of this.",
   "scripts": {
     "test": "npm run test:unit && npm run test:browser && npm run test:rules",
-    "test:unit": "node --import ./loader.mjs --test unit.test.mjs",
+    "test:unit": "node --import ./loader.mjs --test unit.test.mjs notes.test.mjs",
     "test:browser": "node --test --test-concurrency=1 browser.test.mjs",
     "test:firefox": "BROWSER=firefox node --test --test-concurrency=1 browser.test.mjs",
     "test:safari": "BROWSER=webkit node --test --test-concurrency=1 browser.test.mjs",
