@@ -2,7 +2,9 @@
 import { User } from "./user.js";
 import { isConfigured } from "./firebase.js";
 import { drawAllBarbells } from "./plates.js";
+import { setUpThemeButtons } from "./theme.js";
 import { Database } from "./database.js";
+import { registerServiceWorker, setUpInstallButton } from "./pwa.js";
 
 const emailText = document.getElementById("user-email");
 const notice = document.getElementById("notice");
@@ -38,6 +40,9 @@ function showPage() {
 }
 
 drawAllBarbells();
+setUpThemeButtons();
+registerServiceWorker();
+setUpInstallButton((message) => showNotice(message));
 
 // Loads the page's data (from the copy in this browser if there is one) and shows the page.
 let started = null;

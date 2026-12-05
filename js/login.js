@@ -1,6 +1,7 @@
 // Code for the log in / register page (index.html).
 import { User, friendlyError } from "./user.js";
 import { isConfigured } from "./firebase.js";
+import { registerServiceWorker } from "./pwa.js";
 
 const form = document.getElementById("login-form");
 const emailInput = document.getElementById("email");
@@ -107,3 +108,5 @@ if (isConfigured) {
   notice.innerHTML = 'Preview mode: Firebase is not set up yet, so any email and password will let you in. Nothing is saved.';
   notice.hidden = false;
 }
+
+registerServiceWorker();
