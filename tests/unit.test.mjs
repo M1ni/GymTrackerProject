@@ -844,7 +844,7 @@ test("the service worker saves every page and script, and the manifest is comple
 // ---------- The workout summary's comparison, and the sample data ----------
 
 import { changeText } from "../js/coach.js";
-import { demoData, addDemoData, DEMO_WEEKS } from "../js/demo.js";
+import { demoData, addDemoData, DEMO_WEEKS, SAMPLES } from "../js/demo.js";
 
 test("the summary compares weight per set, and is kind about a lighter day", () => {
   assert.equal(changeText(null), null);
@@ -860,7 +860,7 @@ test("sample data: 12 weeks of the beginner plan, getting stronger, saved for th
   assert.equal(data.plan.name, "Push, legs, pull");
   assert.ok(data.workouts.every((w) => w.date < today), "nothing today or later");
   const days = new Set(data.workouts.map((w) => format.weekday(w.date)));
-  assert.deepEqual([...days].sort(), ["Fri", "Mon", "Sat", "Wed"]);
+  assert.deepEqual([...days].sort(), ["Fri", "Mon", "Wed"]);
   assert.equal(data.bodyweight.length, DEMO_WEEKS);
   const sets = data.workouts.flatMap((w) => w.sets);
   assert.ok(sets.every((s) => Number.isFinite(s.reps ?? s.distance) && s.weight >= 0), "every set has numbers");
@@ -876,4 +876,48 @@ test("sample data: 12 weeks of the beginner plan, getting stronger, saved for th
   assert.deepEqual(docs().find(([path]) => path === "users/u1/settings/plan")[1], { goal: "Build muscle", level: "Beginner", days: 3 });
   const history = await WorkoutHistory.load("u1");
   assert.equal(history.workouts.length, data.workouts.length);
+});
+
+test("sample histories look like a real person's: stronger over time, warm-ups, breaks and lighter weeks", () => {
+  const today = "2026-11-20";
+  const heaviest = (workouts, name) => workouts.map((w) => Math.max(0, ...w.sets.filter((x) => x.exerciseName === name && !x.warmup).map((x) => x.weight)));
+  for (const sample of SAMPLES) {
+    const data = demoData(today, sample.id);
+    assert.equal(data.plan, TrainingPlan.findPlan(sample.goal, sample.level, sample.days), sample.name);
+    assert.equal(data.bodyweight.length, sample.weeks, `${sample.name}: body weight every Monday`);
+    assert.ok(data.workouts.every((w) => w.date < today && w.sets.length > 0));
+    assert.deepEqual(demoData(today, sample.id).workouts, data.workouts, "the same choice makes the same history");
+
+    // Every big lift is heavier at the end than at the start
+    for (const name of ["Squat", "Bench press", "Deadlift"].filter((n) => data.exercises.includes(n))) {
+      const tops = heaviest(data.workouts, name).filter(Boolean);
+      assert.ok(tops.at(-1) > tops[0], `${sample.name}: ${name} ${tops[0]} -> ${tops.at(-1)}`);
+    }
+    // Warm-ups come first, and are lighter than the work sets
+    const day = data.workouts.find((w) => w.sets[0].warmup);
+    assert.ok(day, `${sample.name} has warm-ups`);
+    const work = day.sets.find((x) => !x.warmup && x.exerciseName === day.sets[0].exerciseName);
+    assert.ok(day.sets.filter((x) => x.warmup).every((x) => x.weight < work.weight));
+    // Not every set is perfect: some fall short of the plan's reps
+    const reps = data.workouts.flatMap((w) => w.sets).filter((x) => x.reps && !x.warmup);
+    assert.ok(reps.some((x, i) => i > 0 && x.reps < reps[i - 1].reps && x.exerciseName === reps[i - 1].exerciseName), `${sample.name}: a set falls short`);
+  }
+
+  // A break: no workouts in those weeks
+  const comeback = SAMPLES.find((s) => s.id === "comeback");
+  const data = demoData(today, comeback);
+  const first = data.bodyweight[0].date;
+  const offStart = format.addDays(first, comeback.breakAt * 7);
+  const offEnd = format.addDays(offStart, comeback.breakWeeks * 7);
+  assert.equal(data.workouts.filter((w) => w.date >= offStart && w.date < offEnd).length, 0);
+  assert.ok(data.workouts.some((w) => w.date >= offEnd), "and training again after it");
+
+  // Your own: a weekly run on Saturdays, getting faster
+  const own = demoData(today, { goal: "Get stronger", level: "Beginner", days: 4, weeks: 6, runs: true, breakAt: null, breakWeeks: 0 });
+  assert.equal(own.plan.name, "Upper and lower");
+  const runs = own.workouts.filter((w) => w.sets[0].exerciseName === "Running");
+  assert.ok(runs.length >= 4 && runs.every((w) => format.weekday(w.date) === "Sat"));
+  assert.ok(own.exercises.includes("Running"));
+  const pace = (w) => w.sets[0].seconds / w.sets[0].distance;
+  assert.ok(pace(runs.at(-1)) < pace(runs[0]), "faster at the end");
 });

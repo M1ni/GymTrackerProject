@@ -1486,7 +1486,17 @@ test("32h. an empty account can be filled with sample workouts, for trying GymTr
   await open(tab, "log.html");
   assert.equal(await tab.locator("#onboarding").isVisible(), true, "an empty account is asked about a plan first");
   await tab.getByRole("button", { name: "Just looking? Fill this account with sample workouts" }).click();
-  assert.match(dialogs.at(-1), /^Fill this account with 12 weeks of sample workouts/);
+
+  // A window with sample histories to choose from, and "make your own"
+  const picker = tab.locator("#demo-picker");
+  await picker.waitFor();
+  assert.deepEqual(await picker.locator(".demo-samples strong").allInnerTexts(), ["First 3 months", "Strength block", "Half a year", "Back after a break"]);
+  assert.match(await picker.locator(".demo-samples .demo-meta").first().innerText(), /^12 weeks · 3\d workouts · Push, legs, pull$/);
+  await picker.locator("select[name=weeks]").selectOption("26");
+  await picker.locator("input[name=runs]").check();
+  assert.match(await picker.locator("[data-own-summary]").innerText(), /^26 weeks · \d+ workouts · Push, legs, pull$/);
+  await tab.screenshot({ path: join(SCREENSHOTS, "sample-picker.png") });
+  await picker.getByRole("button", { name: /^First 3 months/ }).click();
   await tab.waitForFunction(() => document.getElementById("hero-title")?.textContent === "Day 3 · Pull");
   await waitForReady(tab);
   assert.equal(await tab.locator("#empty-start").isVisible(), false);
