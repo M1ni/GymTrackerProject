@@ -503,7 +503,7 @@ async function saveEntry(entry) {
 function readySound() {
   try {
     if (!audio && (window.AudioContext || window.webkitAudioContext)) audio = new (window.AudioContext || window.webkitAudioContext)();
-    if (audio && audio.state === "suspended") audio.resume();
+    if (audio && audio.state === "suspended") audio.resume().catch(() => {}); // Firefox refuses it if the page is left first
   } catch (error) {
     audio = null;
   }
