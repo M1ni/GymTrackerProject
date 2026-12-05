@@ -310,6 +310,7 @@ test("4. a new account is shown how to start", async () => {
   assert.equal(await page.locator("#workout-form").isVisible(), false);
   await page.click("#quick-log > summary");
   assert.equal(await page.locator("#workout-form").isVisible(), true);
+  await page.waitForFunction(() => localStorage.getItem("gymtrack-quick-log") === "open"); // saved when the toggle event comes
   await open(page, "log.html");
   assert.equal(await page.locator("#workout-form").isVisible(), true, "still open after a reload");
   assert.deepEqual(await page.$eval("#workout-exercise", (select) => [...select.options].map((o) => o.text)), ["No exercises yet"]);
