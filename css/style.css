@@ -3158,6 +3158,10 @@ body.session-open {
   color: var(--muted);
 }
 
+.summary-change.same {
+  color: var(--muted);
+}
+
 .session-summary h2 {
   margin: 24px 0 8px;
   font-size: 17px;

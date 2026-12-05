@@ -7,7 +7,7 @@
 import { Database } from "./database.js";
 import { Workout, WorkoutSet, fromPlain } from "./workout.js";
 import { bestOf, bestField } from "./history.js";
-import { suggestion, parseTarget } from "./coach.js";
+import { suggestion, parseTarget, changeText } from "./coach.js";
 import { kindOf as kindFromName } from "./exercise.js";
 import { platesText, BAR } from "./plates.js";
 import { shareSummary } from "./share-image.js";
@@ -297,7 +297,7 @@ function render() {
         </button>
         <div class="session-heading">
           <h1 class="session-title" tabindex="-1">${escapeHtml(s.title)}</h1>
-          <span class="session-clock num" aria-label="Time training">${clockText()}</span>
+          <span class="session-clock"><span class="num" data-clock>${clockText()}</span> training</span>
         </div>
         <button type="button" class="secondary session-finish" data-finish>Finish</button>
       </header>
@@ -323,7 +323,7 @@ function clockText() {
 // Every quarter second: the clock, and the rest timer
 function tick() {
   if (!s || s.finished) return;
-  const clock = box.querySelector(".session-clock");
+  const clock = box.querySelector("[data-clock]");
   if (clock) clock.textContent = clockText();
   const rest = box.querySelector(".session-rest");
   if (!rest) return;
@@ -630,6 +630,11 @@ function addWarmup(item) {
 
 // ---------- The summary at the end ----------
 
+function changeHtml(change) {
+  const result = changeText(change);
+  return result ? `<p class="summary-change ${result.kind}">${escapeHtml(result.text)}</p>` : "";
+}
+
 function renderSummary() {
   const r = s.summary;
   const bests = r.bests.map((b) => `<li><span>${escapeHtml(b.name)}</span><strong>${escapeHtml(b.text)}</strong></li>`).join("");
@@ -642,7 +647,7 @@ function renderSummary() {
         <div><dt>Sets</dt><dd class="num">${r.sets}</dd></div>
         <div><dt>Lifted</dt><dd class="num">${r.kg.toLocaleString("en-GB")} kg</dd></div>
       </dl>
-      ${r.change != null ? `<p class="summary-change ${r.change >= 0 ? "up" : "down"}">${r.change >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(r.change * 100))}% ${r.change >= 0 ? "more" : "less"} weight lifted than last time you did these exercises.</p>` : ""}
+      ${changeHtml(r.change)}
       ${bests ? `<h2>New personal bests</h2><ul class="mini-list summary-bests">${bests}</ul>` : ""}
       ${r.sets ? '<button type="button" class="secondary session-share" data-share>Share as a picture</button>' : ""}
       <button type="button" class="session-next" data-done>Done</button>
@@ -655,9 +660,12 @@ function finish() {
   const work = (list) => list.filter((x) => !x.warmup);
   const sets = doneItems.flatMap((it) => work(entryOf(it.name).sets));
   const volumeOf = (list) => list.reduce((sum, x) => sum + (x.reps || 0) * (x.weight || 0), 0);
-  // Last time: the most recent earlier day of each exercise (warm-ups are not counted)
+  // Last time: the most recent earlier day of each exercise (warm-ups are not counted).
+  // Compared per set, so a day with fewer sets is not called "less" when each set was as heavy.
   let then = 0;
   let now = 0;
+  let thenSets = 0;
+  let nowSets = 0;
   const bests = [];
   doneItems.forEach((it) => {
     const name = nameIn(it.name);
@@ -669,6 +677,8 @@ function finish() {
       if (lastVolume && volumeOf(mine)) {
         then += lastVolume;
         now += volumeOf(mine);
+        thenSets += past.filter((x) => x.date === lastDate).length;
+        nowSets += mine.length;
       }
       const was = bestOf(past);
       const is = bestOf(mine.map((x) => ({ ...fromPlain(x), date: s.date })));
@@ -681,7 +691,7 @@ function finish() {
     exercises: doneItems.length,
     sets: sets.length,
     kg: Math.round(volumeOf(sets)),
-    change: then ? (now - then) / then : null,
+    change: then ? (now / nowSets) / (then / thenSets) - 1 : null,
     bests,
     names: doneItems.map((it) => nameIn(it.name))
   };

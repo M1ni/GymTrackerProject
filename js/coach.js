@@ -103,3 +103,13 @@ export function suggestion(sets, kind, target, today) {
   const aim = Math.min(high, Math.min(...topReps) + 1);
   return { text: `${lastText} Stay at ${kg(top)} kg and aim for ${aim} reps in every set.`, weight: top, reps: aim };
 }
+
+// How a finished workout compares with last time, per set (workout mode's summary).
+// change: 0.08 for 8% more weight per set; null if there is nothing to compare with.
+export function changeText(change) {
+  if (change == null) return null;
+  const percent = Math.round(Math.abs(change) * 100);
+  if (percent < 3) return { kind: "same", text: "About as heavy per set as last time you did these exercises." };
+  if (change > 0) return { kind: "up", text: `▲ ${percent}% more weight per set than last time you did these exercises.` };
+  return { kind: "down", text: `A lighter day: ${percent}% less weight per set than last time. Easier days help you recover.` };
+}

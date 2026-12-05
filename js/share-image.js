@@ -86,11 +86,11 @@ export function drawSummary(title, date, summary) {
   });
 
   let y = 880;
-  if (summary.change != null) {
-    c.fillStyle = summary.change >= 0 ? COLOURS.green : COLOURS.muted;
+  // Only good news goes on the picture: a heavier day than last time
+  if (summary.change != null && Math.round(summary.change * 100) >= 3) {
+    c.fillStyle = COLOURS.green;
     c.font = `600 38px ${FONT}`;
-    const percent = Math.abs(Math.round(summary.change * 100));
-    c.fillText(`${summary.change >= 0 ? "▲" : "▼"} ${percent}% ${summary.change >= 0 ? "more" : "less"} than last time`, 80, y);
+    c.fillText(`▲ ${Math.round(summary.change * 100)}% more weight per set than last time`, 80, y);
     y += 80;
   }
 
