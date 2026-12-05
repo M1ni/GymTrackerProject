@@ -66,6 +66,31 @@ function axisText(value, unit) {
   return value >= 10000 ? `${kg(value / 1000)}k` : kg(value);
 }
 
+// ---------- Long lists: the first few rows, and a button for the rest ----------
+
+const showingAll = new Set(); // the lists opened with "Show all"
+
+function limitRows(listEl, count, what) {
+  const rows = [...listEl.children];
+  let button = document.querySelector(`[data-more-for="${listEl.id}"]`);
+  if (!button) {
+    button = document.createElement("button");
+    button.type = "button";
+    button.className = "text-button show-more";
+    button.dataset.moreFor = listEl.id;
+    (listEl.closest("table") || listEl).after(button);
+    button.addEventListener("click", () => {
+      if (showingAll.has(listEl.id)) showingAll.delete(listEl.id);
+      else showingAll.add(listEl.id);
+      limitRows(listEl, count, what);
+    });
+  }
+  const all = showingAll.has(listEl.id);
+  rows.forEach((row, i) => { row.hidden = !all && i >= count; });
+  button.hidden = rows.length <= count;
+  button.textContent = all ? "Show fewer" : `Show all ${rows.length} ${what}`;
+}
+
 // ---------- Personal bests (the heaviest lift, and the best of every exercise) ----------
 
 // The plates text, or nothing for lighter lifts such as dumbbells (12 kg is not "less than the bar")
@@ -103,6 +128,7 @@ function renderBests() {
       <td class="barbell-cell">${b.weight ? drawBarbell(b.weight) : ""}</td>
       <td class="right"><span class="figure">${bestFigure(b)}</span><span class="plates-text">${platesFor(b)}</span></td>
     </tr>`).join("");
+  limitRows(list, 6, "exercises");
 }
 
 // ---------- Am I getting stronger? ----------
@@ -116,8 +142,8 @@ function renderStrength() {
   if (total === 0) {
     const recent = history.workouts.some((w) => w.date >= addDays(today(), -RECENT_DAYS + 1));
     strengthAnswer.innerHTML = recent
-      ? "<strong>Too early to tell.</strong> We compare your last 4 weeks with the weeks before, so keep logging and check again soon."
-      : "<strong>Not sure:</strong> you have not logged a workout in the last 4 weeks. Log one and we will compare it with before.";
+      ? "<strong>Too early to tell.</strong> Keep logging: this compares your last 4 weeks with the 4 before."
+      : "<strong>Not sure:</strong> no workouts in the last 4 weeks.";
     strengthList.innerHTML = "";
     return;
   }
@@ -129,7 +155,7 @@ function renderStrength() {
   } else if (stronger > weaker) {
     answer = `<strong>Yes.</strong> You are stronger in ${stronger} of ${total} exercises.`;
   } else if (weaker > stronger) {
-    answer = `<strong>Not right now.</strong> You are weaker in ${weaker} of ${total} exercises. A hard week, little sleep or a break can do this; it usually comes back in a few workouts.`;
+    answer = `<strong>Not right now.</strong> You are weaker in ${weaker} of ${total} exercises. A hard week or a break does this; it comes back.`;
   } else {
     answer = `<strong>About the same.</strong> ${stronger} stronger, ${weaker} weaker, ${same} the same.`;
   }
@@ -145,6 +171,7 @@ function renderStrength() {
         <span class="change ${way}"><span aria-hidden="true">${arrow}</span> ${words}</span></span>
       </li>`;
   }).join("");
+  limitRows(strengthList, 3, "exercises");
   strengthList.querySelectorAll("button[data-show]").forEach((button) => {
     button.addEventListener("click", () => {
       progressExercise.value = button.dataset.show;
